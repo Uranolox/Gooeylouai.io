@@ -516,6 +516,7 @@ vec3 warpP(vec3 p){float s=-p.z,c=wC(s),th=wTh(s),xr=clamp(p.x,-160.0,160.0);ret
 vec3 warpN(vec3 n,float s){float th=wTh(s),c=cos(th),sn=sin(th);return vec3(n.x*c-n.z*sn,n.y,n.x*sn+n.z*c);}
 `;
 THREE.ShaderChunk.common+=WARP_GLSL;
+THREE.ShaderLib.points.vertexShader=THREE.ShaderLib.points.vertexShader.replace('#include <fog_vertex>','gl_PointSize=min(gl_PointSize,420.0);\n\tif(!(-mvPosition.z>0.3)||!(gl_PointSize>0.0)){gl_Position=vec4(2.0,2.0,2.0,1.0);gl_PointSize=0.0;}\n#include <fog_vertex>');
 THREE.ShaderChunk.project_vertex=THREE.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;','#ifndef NOWARP\n\tmvPosition = viewMatrix * vec4( warpP( ( modelMatrix * mvPosition ).xyz ), 1.0 );\n#else\n\tmvPosition = modelViewMatrix * mvPosition;\n#endif');
 THREE.ShaderChunk.worldpos_vertex=THREE.ShaderChunk.worldpos_vertex.replace('worldPosition = modelMatrix * worldPosition;','worldPosition = modelMatrix * worldPosition;\n\t#ifndef NOWARP\n\tworldPosition.xyz = warpP( worldPosition.xyz );\n\t#endif');
 THREE.ShaderChunk.defaultnormal_vertex+='\n#ifndef NOWARP\n{vec4 wp0=vec4(position,1.0);\n#ifdef USE_INSTANCING\nwp0=instanceMatrix*wp0;\n#endif\nwp0=modelMatrix*wp0;vec3 wn=inverseTransformDirection(transformedNormal,viewMatrix);transformedNormal=normalize((viewMatrix*vec4(warpN(wn,-wp0.z),0.0)).xyz);}\n#endif\n';
@@ -1167,7 +1168,7 @@ function cloudTex(){const c=document.createElement('canvas');c.width=c.height=12
   const al=0.10+Math.random()*0.16;gr.addColorStop(0,`rgba(255,255,255,${al})`);gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);}
  const im=g.getImageData(0,0,128,128),d=im.data;for(let y=0;y<128;y++)for(let x=0;x<128;x++){const r=Math.hypot(x-64,y-64)/64,f=Math.max(0,1-r*r),i=(y*128+x)*4;d[i+3]=Math.min(255,d[i+3]*f*1.6);}
  g.putImageData(im,0,0);return new THREE.CanvasTexture(c);}
-const PSHADER={vertexShader:WARP_GLSL+'attribute float size;attribute float rot;attribute vec4 col;varying vec4 vC;varying float vR;varying float vF;uniform float scale;uniform float nearFade;void main(){vC=col;vR=rot;vec4 mv=viewMatrix*vec4(warpP((modelMatrix*vec4(position,1.0)).xyz),1.0);float z=max(0.05,-mv.z);vF=nearFade>0.0?clamp((z-0.4)/(size*0.9+0.5),0.0,1.0):1.0;gl_PointSize=min(size*scale/z,900.0);gl_Position=projectionMatrix*mv;}',
+const PSHADER={vertexShader:WARP_GLSL+'attribute float size;attribute float rot;attribute vec4 col;varying vec4 vC;varying float vR;varying float vF;uniform float scale;uniform float nearFade;void main(){vC=col;vR=rot;vec4 mv=viewMatrix*vec4(warpP((modelMatrix*vec4(position,1.0)).xyz),1.0);float z=-mv.z;gl_Position=projectionMatrix*mv;if(!(z>0.3)||!(size>0.0)||size>1e4){gl_Position=vec4(2.0,2.0,2.0,1.0);gl_PointSize=0.0;vF=0.0;return;}vF=nearFade>0.0?clamp((z-0.4)/(size*0.9+0.5),0.0,1.0):clamp((z-0.3)/1.5,0.0,1.0);gl_PointSize=min(size*scale/z,420.0);}',
  fragmentShader:'uniform sampler2D map;varying vec4 vC;varying float vR;varying float vF;void main(){vec2 p=gl_PointCoord-0.5;float c=cos(vR),s=sin(vR);p=vec2(c*p.x-s*p.y,s*p.x+c*p.y)+0.5;vec4 t=texture2D(map,p);gl_FragColor=vec4(vC.rgb*t.rgb,vC.a*t.a*vF);}'};
 function PSys(max,blend,tex,colorFn,grav,drag,o){
  o=o||{};const wind=o.wind||[0,0,0];
@@ -1177,7 +1178,7 @@ function PSys(max,blend,tex,colorFn,grav,drag,o){
  const pts=new THREE.Points(geo,mat);pts.frustumCulled=false;pts.renderOrder=o.order||0;scene.add(pts);
  const A={p:new Float32Array(max*3),v:new Float32Array(max*3),life:new Float32Array(max),age:new Float32Array(max),s0:new Float32Array(max),s1:new Float32Array(max),r:new Float32Array(max),w:new Float32Array(max),k:new Float32Array(max)};
  const S_={n:0,mat,
-  emit(x,y,z,vx,vy,vz,life,s0,s1,kind){if(this.n>=max)return;const i=this.n++,j=i*3;A.p[j]=x;A.p[j+1]=y;A.p[j+2]=z;A.v[j]=vx;A.v[j+1]=vy;A.v[j+2]=vz;A.life[i]=life;A.age[i]=0;A.s0[i]=s0;A.s1[i]=s1;A.r[i]=Math.random()*6.28;A.w[i]=(Math.random()-0.5)*(o.spin||0);A.k[i]=kind===undefined?Math.random():kind;},
+  emit(x,y,z,vx,vy,vz,life,s0,s1,kind){if(this.n>=max||!isFinite(x+y+z+vx+vy+vz+life+s0+s1))return;const i=this.n++,j=i*3;A.p[j]=x;A.p[j+1]=y;A.p[j+2]=z;A.v[j]=vx;A.v[j+1]=vy;A.v[j+2]=vz;A.life[i]=life;A.age[i]=0;A.s0[i]=s0;A.s1[i]=s1;A.r[i]=Math.random()*6.28;A.w[i]=(Math.random()-0.5)*(o.spin||0);A.k[i]=kind===undefined?Math.random():kind;},
   update(dt){let j=0;const c=[0,0,0,0];
    for(let i=0;i<this.n;i++){A.age[i]+=dt;if(A.age[i]>=A.life[i])continue;
     if(j!==i){A.p.copyWithin(j*3,i*3,i*3+3);A.v.copyWithin(j*3,i*3,i*3+3);for(const key of ['life','age','s0','s1','r','w','k'])A[key][j]=A[key][i];}
