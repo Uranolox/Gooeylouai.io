@@ -2,7 +2,20 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}@media (pointer:coarse){input,textarea,select{font-size:max(16px,1em)!important}}</style>
+<script>/* iPad/iPhone: stop pinch and double-tap zoom, and undo any zoom that slips through */
+(function(){var d=document,no=function(e){e.preventDefault();},o={passive:false};
+['gesturestart','gesturechange','gestureend'].forEach(function(t){d.addEventListener(t,no,o);});
+d.addEventListener('touchmove',function(e){if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault();},o);
+var last=0;d.addEventListener('touchend',function(e){var n=Date.now(),t=e.target;if(n-last<320&&!(t.closest&&t.closest('input,textarea,select')))e.preventDefault();last=n;},o);
+d.addEventListener('dblclick',no,o);
+var vv=window.visualViewport,m=d.querySelector('meta[name=viewport]'),base='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover',busy=0;
+function reset(){if(!vv||!m||busy||vv.scale<=1.02)return;busy=1;m.setAttribute('content',base+',minimum-scale=1');setTimeout(function(){m.setAttribute('content',base);busy=0;},300);}
+if(vv)vv.addEventListener('resize',function(){setTimeout(reset,250);});
+d.addEventListener('focusout',function(){setTimeout(reset,150);});
+})();</script>
+
 <title>Buzzer Beater</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">

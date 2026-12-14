@@ -115,6 +115,7 @@ header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px) saturate(1.4)
 .sh p{margin:6px 0 0;color:var(--soft)}
 .player{border-radius:28px;overflow:hidden;background:#14070b;box-shadow:var(--shadow),0 0 0 6px color-mix(in srgb,var(--coral) 22%,transparent)}
 .screen{position:relative;aspect-ratio:16/9;min-height:360px;max-height:80vh;width:100%}
+.screen,.tabs button,.pbtns .btn,.poster{touch-action:manipulation}
 .screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#14070b}
 .poster{position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;cursor:pointer;background:none;display:block}
 .poster svg{position:absolute;inset:0;width:100%;height:100%}
@@ -304,6 +305,7 @@ function load(){let f=screen.querySelector('iframe');if(f)return f;const G=GAMES
 screen.querySelectorAll('.poster').forEach(p=>p.addEventListener('click',load));
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>pick(b.dataset.g)));
 document.querySelectorAll('[data-pick]').forEach(a=>a.addEventListener('click',()=>pick(a.dataset.pick)));
+document.addEventListener('fullscreenchange',()=>{const k=navigator.keyboard;if(!k||!k.lock)return;if(document.fullscreenElement){k.lock().catch(()=>{});const f=screen.querySelector('iframe');if(f)f.focus();}else try{k.unlock();}catch(_){}});
 $('fsBtn').addEventListener('click',()=>{load();const src=GAMES[cur].src,r=screen.requestFullscreen||screen.webkitRequestFullscreen;if(r){try{const q=r.call(screen);if(q&&q.catch)q.catch(()=>window.open(src,'_blank','noopener'));}catch(e){window.open(src,'_blank','noopener');}}else window.open(src,'_blank','noopener');});
 }
 </script>
