@@ -74,14 +74,15 @@ body.touch .tkeys{display:grid}
    <kbd>Esc</kbd><span>Pause</span>
   </div>
   <div class="keys tkeys">
-   <kbd>Left stick</kbd><span>Move</span>
-   <kbd>Drag right side</kbd><span>Look and aim</span>
+   <kbd>Left thumb</kbd><span>Drag anywhere on the left to move; push past the ring to sprint</span>
+   <kbd>Right thumb</kbd><span>Drag anywhere on the right to look and aim</span>
    <kbd>Hold Shoot</kbd><span>Charge, release to shoot</span>
    <kbd>Dunk</kbd><span>Run at the rim, tap Jump, then tap Dunk in the air</span>
    <kbd>Pass</kbd><span>Pass to a teammate (vs bots)</span>
    <kbd>Ball</kbd><span>Get the ball back (practice modes)</span>
   </div>
   <p class="note">Vs bots is first to 21. Your team counts you, so 1 means just you. On a half court, take it back past the arc after a steal or defensive rebound; on a full court each team runs at its own basket. Let go when the meter sits in the green band. Shots from behind the arc count for three; hit three in a row and you're on fire for bonus points.</p>
+  <p><button id="bTouchM" class="tbtn">Touch buttons: Auto</button></p>
   <p id="menuMsg"></p>
  </div>
 </section>
@@ -109,7 +110,7 @@ body.touch .tkeys{display:grid}
  <div class="panel">
   <h1 id="pTitle">Paused</h1>
   <p class="note" id="pLive" hidden>Online games can't be paused: the game keeps going while this menu is open.</p>
-  <div class="btns"><button id="bResume" class="pri">Resume</button><button id="bShootout" hidden>Start a 60-second shootout for everyone</button><button id="bQuit">Quit to menu</button></div>
+  <div class="btns"><button id="bResume" class="pri">Resume</button><button id="bShootout" hidden>Start a 60-second shootout for everyone</button><button id="bTouchP">Touch buttons: Auto</button><button id="bQuit">Quit to menu</button></div>
   <p class="note">Shot guide: <b id="pGuide">on</b> (G) · Auto-return: <b id="pAuto">on</b> (T) · Sound: <b id="pSound">on</b> (M)</p>
  </div>
 </section>
@@ -192,21 +193,30 @@ body.touch #tip{bottom:auto;top:140px}
 </div>
 
 <style>
-#touch{display:none;position:absolute;inset:0;pointer-events:none;z-index:4}
+#touch{display:none;position:absolute;inset:0;pointer-events:none;z-index:4;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 body.touch.playing #touch{display:block}
 #touch>*{pointer-events:auto;position:absolute;touch-action:none}
-#joy{left:22px;bottom:26px;width:128px;height:128px;border-radius:50%;background:rgba(255,246,236,.1);border:2px solid rgba(255,246,236,.35)}
-#knob{position:absolute;left:38px;top:38px;width:52px;height:52px;border-radius:50%;background:rgba(255,246,236,.55)}
-#touch button{border-radius:50%;border:2px solid rgba(255,246,236,.5);background:rgba(20,7,11,.55);font-weight:800;font-size:14px}
-#tShoot{right:24px;bottom:34px;width:96px;height:96px;background:var(--or)!important;color:#1b0805;border-color:var(--or)!important;font-size:16px}
-#tJump{right:132px;bottom:26px;width:64px;height:64px}
-#tBall{right:40px;bottom:146px;width:60px;height:60px}
-#tPass{right:132px;bottom:104px;width:64px;height:64px}
+#joyZone{left:0;bottom:0;width:46%;height:68%}
+#joy{pointer-events:none!important;left:26px;bottom:30px;width:132px;height:132px;border-radius:50%;background:radial-gradient(circle,rgba(255,246,236,.05) 40%,rgba(255,246,236,.16));border:2px solid rgba(255,246,236,.42);opacity:.55;transition:opacity .15s,border-color .15s,box-shadow .15s}
+#joy.on{opacity:1}
+#joy.sprint{border-color:var(--or);box-shadow:0 0 0 7px rgba(255,106,26,.28)}
+#joy b{position:absolute;left:0;right:0;top:-24px;text-align:center;font-size:12px;font-weight:800;text-shadow:0 1px 3px #000}
+#joy.sprint b{color:var(--or)}
+#knob{position:absolute;left:38px;top:38px;width:56px;height:56px;border-radius:50%;background:rgba(255,246,236,.8);box-shadow:0 4px 12px rgba(0,0,0,.4)}
+#touch button{border-radius:50%;border:2px solid rgba(255,246,236,.5);background:rgba(20,7,11,.58);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);color:var(--ink);font:800 14px Inter,sans-serif;padding:0;-webkit-tap-highlight-color:transparent;transition:transform .08s,background .08s}
+#touch button.down{transform:scale(.9);background:rgba(255,246,236,.28)}
+#tShoot{right:22px;bottom:30px;width:112px;height:112px;background:var(--or)!important;color:#1b0805!important;border-color:rgba(255,255,255,.35)!important;font-size:17px!important;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#tShoot.down{background:#ffa057!important}
+#tJump{right:146px;bottom:24px;width:80px;height:80px}
+#tPass,#tBall{right:146px;bottom:118px;width:68px;height:68px}
 body:not(.game) #tPass,body.game #tBall{display:none!important}
-#tPause{left:50%;top:auto;bottom:22px;transform:translateX(-50%);width:48px;height:48px}
+#tPause{left:50%;top:96px;margin-left:-22px;width:44px;height:44px;font-size:13px!important}
+@media(max-height:430px){#joy{width:116px;height:116px}#knob{left:31px;top:31px;width:50px;height:50px}#tShoot{width:96px;height:96px;bottom:18px;right:16px}#tJump{right:122px;bottom:14px;width:70px;height:70px}#tPass,#tBall{right:122px;bottom:94px;width:60px;height:60px}#tPause{top:84px}}
+.tbtn{min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,246,236,.35);background:transparent;font-weight:700;font-size:14px}
 </style>
 <div id="touch">
- <div id="joy"><i id="knob"></i></div>
+ <div id="joyZone" aria-hidden="true"></div>
+ <div id="joy"><b>Move</b><i id="knob"></i></div>
  <button id="tShoot">Shoot</button>
  <button id="tJump">Jump</button>
  <button id="tBall">Ball</button>
@@ -437,14 +447,18 @@ const teamS=[0,0],TARGET=21;let scoreHoop=null;
 let dunk=null,shake=0,fovK=0,runT=0,appr=0,runUp=false,takeAppr=0;const RUN_V=3.4,RUN_T=.35,TOM_V=6.3;
 let state='menu',mode='free',score=0,made=0,att=0,streak=0,longest=0,timeLeft=60,buzzered=false,endAt=0,time=0,hype=0;
 let held=true,charging=false,chargeT=0,power=0,shot=null,shotTime=-9,returnAt=0,assist=true,autoRet=true,tipHidden=false;
-let useLock=true,locked=false,isTouch=matchMedia('(pointer:coarse)').matches;
+let useLock=true,locked=false,isTouch=false,joySprint=false,touchSeen=false,touchPref='auto';
+try{const t=localStorage.getItem('bb-touch');if(t==='on'||t==='off')touchPref=t;}catch(e){}
 let yaw=0,pitch=.18,PY=0,PVY=0,onGround=true,walkT=0,dribAmt=0,dribPh=0;
 const keys={},joy={x:0,y:0},P=new V(0,0,-6.5),PV=new V(),bp=new V(1.2,BR,-7.2),bv=new V(),w=new V();
 const HAND=new V(.26,-.62,-.58),POSE=new V(.24,-.34,-.6),SHOOT=new V(.05,.16,-.35),fwd=new V(),tmp=new V(),rel=new V(),dirA=new V(),hand=new V(),ax=new V();
 const best={timed:0,streak:0};
 try{best.timed=+localStorage.getItem('bb-best-timed')||0;best.streak=+localStorage.getItem('bb-best-streak')||0;}catch(e){}
 const save=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
-if(isTouch)document.body.classList.add('touch');
+function applyTouch(){const auto=touchSeen||matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(any-pointer:fine)').matches);
+ isTouch=touchPref==='on'||(touchPref==='auto'&&auto);document.body.classList.toggle('touch',isTouch);
+ const t=`Touch buttons: ${touchPref==='auto'?'Auto':touchPref==='on'?'On':'Off'}`;for(const id of['bTouchM','bTouchP']){const b=document.getElementById(id);if(b)b.textContent=t;}}
+applyTouch();
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,tri=x=>1-Math.abs((x%2)-1);
 const fmt=t=>{const s=Math.ceil(t);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;};
 
@@ -1024,7 +1038,7 @@ function update(dt){time+=dt;
  if(dunk){dunkStep(dt);sy=Math.sin(yaw);cy=Math.cos(yaw);}
  else{let mz=(keys.KeyW?1:0)-(keys.KeyS?1:0)+joy.y,mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x;
  const ml=Math.hypot(mx,mz);if(ml>1){mx/=ml;mz/=ml;}
- const spd=(keys.ShiftLeft||keys.ShiftRight?7.6:5)*(charging?.45:1),k=1-Math.exp(-(onGround?12:2)*dt);
+ const spd=(keys.ShiftLeft||keys.ShiftRight||joySprint?7.6:5)*(charging?.45:1),k=1-Math.exp(-(onGround?12:2)*dt);
  PV.x+=((-sy*mz+cy*mx)*spd-PV.x)*k;PV.z+=((-cy*mz-sy*mx)*spd-PV.z)*k;
  {fwd.set(-sy,0,-cy);const th=targetHoop(P,fwd),dx=-P.x,dz=th.z-P.z,l=Math.hypot(dx,dz)||1;appr=(PV.x*dx+PV.z*dz)/l;
   if(onGround)runT=appr>RUN_V?runT+dt:Math.max(0,runT-dt*3);}
@@ -1084,7 +1098,7 @@ function lockFail(){if(!useLock)return;useLock=false;tip('Mouse lock is blocked 
 function start(m){audio();mode=m;me.team=0;if(m!=='court'){clearAvs();so=null;soRes=null;}if(m!=='h2h'&&m!=='h2hc')netG=null;lob=null;joinG=null;document.body.classList.toggle('game',isGame());bots.forEach(b=>b.g.visible=m==='game');ring.visible=false;score=made=att=streak=0;longest=0;timeLeft=60;buzzered=false;endAt=0;shot=null;returnAt=0;hype=0;
  P.set(0,0,-6.4);PV.set(0,0,0);PY=PVY=0;onGround=true;yaw=0;pitch=.2;held=true;charging=false;dunk=null;shake=0;runT=0;runUp=false;if(m==='game')setupGame();else if(m==='h2h')setupNet();else if(m==='h2hc')setupClient();endAt=0;sbKey='';drawSB();
  setUI('play');tipHidden=false;tip(isGame()?(isTouch?'Pass button passes · tap Shoot without the ball to call for it or steal':'E passes · click without the ball to call for it or steal'):isTouch?'Hold Shoot, release in the green band':'Hold the mouse button, release in the green band');lockPointer();cv.focus();}
-function pause(){if(state!=='play')return;charging=false;for(const k in keys)keys[k]=false;joy.x=joy.y=0;setUI('paused');const onl=mode==='court'||mode==='h2h'||mode==='h2hc';$('pTitle').textContent=onl?'Game menu':'Paused';$('pLive').hidden=!onl;$('bShootout').hidden=!(mode==='court'&&room&&!soLive());$('pGuide').textContent=assist?'on':'off';$('pAuto').textContent=autoRet?'on':'off';$('pSound').textContent=muted?'off':'on';}
+function pause(){if(state!=='play')return;charging=false;for(const k in keys)keys[k]=false;joy.x=joy.y=0;joySprint=false;setUI('paused');const onl=mode==='court'||mode==='h2h'||mode==='h2hc';$('pTitle').textContent=onl?'Game menu':'Paused';$('pLive').hidden=!onl;$('bShootout').hidden=!(mode==='court'&&room&&!soLive());$('pGuide').textContent=assist?'on':'off';$('pAuto').textContent=autoRet?'on':'off';$('pSound').textContent=muted?'off':'on';}
 function resume(){setUI('play');lockPointer();cv.focus();}
 function toMenu(){clearAvs();if(mode==='h2h'||mode==='h2hc'){clearBots();netG=null;}so=null;soRes=null;bots.forEach(b=>b.g.visible=false);ring.visible=false;if(document.pointerLockElement)document.exitPointerLock();setUI('menu');}
 function setRes(title,accent,rows,box){const h=$('rTitle');h.textContent=title+' ';const sp=document.createElement('span');sp.textContent=accent;h.appendChild(sp);
@@ -1123,14 +1137,18 @@ addEventListener('keydown',e=>{if(state!=='play'){if(state==='paused'&&e.code===
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyF')release();});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;release();});
 // touch
-addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!isTouch){isTouch=true;document.body.classList.add('touch');}},true);
-let joyId=null,lookId=null,lx=0,ly=0;const joyEl=$('joy'),knob=$('knob');
-joyEl.addEventListener('pointerdown',e=>{joyId=e.pointerId;joyEl.setPointerCapture(e.pointerId);moveJoy(e);});
-function moveJoy(e){const r=joyEl.getBoundingClientRect();let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);const l=Math.hypot(dx,dy),m=48;if(l>m){dx*=m/l;dy*=m/l;}
- joy.x=dx/m;joy.y=-dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`;}
-joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e);});
-const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;joy.x=joy.y=0;knob.style.transform='';};
-joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!touchSeen){touchSeen=true;if(touchPref==='auto'){applyTouch();if(document.pointerLockElement)document.exitPointerLock();}}},true);
+const cycleTouch=()=>{touchPref=touchPref==='auto'?'on':touchPref==='on'?'off':'auto';save('bb-touch',touchPref);applyTouch();};
+$('bTouchM').onclick=cycleTouch;$('bTouchP').onclick=cycleTouch;
+let joyId=null,jcx=0,jcy=0,lookId=null,lx=0,ly=0;const joyEl=$('joy'),knob=$('knob'),zone=$('joyZone');
+zone.addEventListener('pointerdown',e=>{if(joyId!==null||state!=='play')return;e.preventDefault();joyId=e.pointerId;try{zone.setPointerCapture(e.pointerId);}catch(_){}
+ jcx=e.clientX;jcy=e.clientY;const r=wrap.getBoundingClientRect();joyEl.style.left=(jcx-r.left-joyEl.offsetWidth/2)+'px';joyEl.style.top=(jcy-r.top-joyEl.offsetHeight/2)+'px';joyEl.style.bottom='auto';joyEl.classList.add('on');moveJoy(e);});
+function moveJoy(e){let dx=e.clientX-jcx,dy=e.clientY-jcy;const l=Math.hypot(dx,dy),m=joyEl.offsetWidth*.4;joySprint=l>m*1.2;if(l>m){dx*=m/l;dy*=m/l;}
+ joy.x=dx/m;joy.y=-dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`;joyEl.classList.toggle('sprint',joySprint);joyEl.firstChild.textContent=joySprint?'Sprint':'';}
+zone.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e);});
+const joyEnd=e=>{if(e.pointerId!==joyId)return;joyId=null;joy.x=joy.y=0;joySprint=false;knob.style.transform='';joyEl.classList.remove('on','sprint');joyEl.style.left=joyEl.style.top=joyEl.style.bottom='';joyEl.firstChild.textContent='Move';};
+zone.addEventListener('pointerup',joyEnd);zone.addEventListener('pointercancel',joyEnd);zone.addEventListener('lostpointercapture',joyEnd);
+for(const b of document.querySelectorAll('#touch button')){const on=()=>b.classList.add('down'),off=()=>b.classList.remove('down');b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off);b.addEventListener('contextmenu',e=>e.preventDefault());}
 cv.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||state!=='play')return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(e.pointerId);});
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==lookId)return;look(e.clientX-lx,e.clientY-ly,.0055);lx=e.clientX;ly=e.clientY;});
 const lookEnd=e=>{if(e.pointerId===lookId)lookId=null;};cv.addEventListener('pointerup',lookEnd);cv.addEventListener('pointercancel',lookEnd);
