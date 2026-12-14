@@ -81,10 +81,10 @@ header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px) saturate(1.4)
 <main id="top">
 <section class="wrap hero">
  <div class="rv">
-  <div class="pill"><i></i>Now playing: Buzzer Beater</div>
+  <div class="pill"><i></i>2 games ready to play</div>
   <h1 class="h1logo"><img src="logo.png" alt="Gooeylouai.io" width="1024" height="234"></h1>
   <p>A squishy little corner of the internet for games and fun things. Pick something and dive in.</p>
-  <div class="ctas"><a class="btn main" href="#play" data-pick="bb">Play Buzzer Beater</a><a class="btn alt" href="#everything">See everything</a></div>
+  <div class="ctas"><a class="btn main" href="#play" data-pick="bb">Play Buzzer Beater</a><a class="btn alt" href="#play" data-pick="ls">Play Lane Splitter</a></div>
  </div>
  <div class="art rv" aria-hidden="true">
   <svg viewBox="0 0 500 500">
@@ -140,7 +140,8 @@ header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px) saturate(1.4)
 </style>
 <div class="band">
 <section class="wrap play" id="play">
- <div class="sh rv"><div><h2 id="gTitle">Buzzer Beater</h2><p id="gSub">3D first-person basketball. Shoot, dunk, take on bots or play friends online.</p></div></div>
+ <div class="sh rv"><div><h2 id="gTitle">Buzzer Beater</h2><p id="gSub">3D first-person basketball. Shoot, dunk, take on bots or play friends online.</p></div>
+  <div class="tabs" role="tablist" aria-label="Choose a game"><button role="tab" data-g="bb" aria-selected="true">Buzzer Beater</button><button role="tab" data-g="ls" aria-selected="false">Lane Splitter</button></div></div>
  <div class="player rv">
   <div class="screen" id="screen">
    <button class="poster" id="poster-bb" data-g="bb" aria-label="Play Buzzer Beater">
@@ -167,17 +168,48 @@ header{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px) saturate(1.4)
     </svg>
     <span class="go"><b><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg></b>Play now</span>
    </button>
+   <button class="poster" id="poster-ls" data-g="ls" aria-label="Play Lane Splitter" hidden>
+    <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+     <defs><linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1250"/><stop offset=".55" stop-color="#c2386a"/><stop offset="1" stop-color="#ffb35c"/></linearGradient><linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a3f"/><stop offset="1" stop-color="#16101a"/></linearGradient></defs>
+     <rect width="1600" height="900" fill="url(#dusk)"/>
+     <circle cx="800" cy="470" r="150" fill="#ffd27a" opacity=".85"/>
+     <path d="M0 470 L240 400 L420 450 L620 380 L800 440 L1000 370 L1220 445 L1400 395 L1600 450 V500 H0Z" fill="#5a1d4e"/>
+     <rect y="490" width="1600" height="410" fill="#2a1430"/>
+     <path d="M760 490 L840 490 L1500 900 L100 900Z" fill="url(#road)"/>
+     <path d="M760 490 L100 900 M840 490 L1500 900" stroke="#ffe7c2" stroke-width="7" opacity=".8"/>
+     <g fill="#ffe7c2" opacity=".85"><path d="M786 520 L782 520 L766 600 L778 600Z"/><path d="M814 520 L818 520 L834 600 L822 600Z"/><path d="M758 650 L744 650 L700 800 L726 800Z"/><path d="M842 650 L856 650 L900 800 L874 800Z"/></g>
+     <g transform="translate(690 560)"><rect x="-36" y="-26" width="72" height="44" rx="10" fill="#4dc3ff"/><rect x="-30" y="-20" width="60" height="16" rx="4" fill="#1b2440"/><rect x="-34" y="6" width="14" height="7" rx="2" fill="#ff3b3b"/><rect x="20" y="6" width="14" height="7" rx="2" fill="#ff3b3b"/></g>
+     <g transform="translate(940 610)"><rect x="-52" y="-38" width="104" height="64" rx="14" fill="#ffc93c"/><rect x="-44" y="-30" width="88" height="22" rx="5" fill="#1b2440"/><rect x="-50" y="8" width="20" height="9" rx="2" fill="#ff3b3b"/><rect x="30" y="8" width="20" height="9" rx="2" fill="#ff3b3b"/></g>
+     <g transform="translate(800 760)">
+      <ellipse cx="0" cy="130" rx="190" ry="26" fill="#000" opacity=".35"/>
+      <rect x="-36" y="10" width="72" height="130" rx="30" fill="#14070b"/>
+      <path d="M-120 -10 Q0 -60 120 -10 L100 40 Q0 10 -100 40Z" fill="#ff5c8a"/>
+      <path d="M-70 -30 Q0 -70 70 -30 L56 -6 Q0 -30 -56 -6Z" fill="#9fe3ff" opacity=".55"/>
+      <rect x="-140" y="-6" width="60" height="12" rx="6" fill="#23143a"/><rect x="80" y="-6" width="60" height="12" rx="6" fill="#23143a"/>
+      <rect x="-60" y="40" width="120" height="22" rx="8" fill="#23143a"/>
+      <rect x="-44" y="44" width="24" height="12" rx="3" fill="#ff2e4a"/><rect x="20" y="44" width="24" height="12" rx="3" fill="#ff2e4a"/>
+     </g>
+     <rect width="1600" height="900" fill="#14070b" opacity=".22"/>
+    </svg>
+    <span class="go"><b><svg width="38" height="38" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#fff"/></svg></b>Play now</span>
+   </button>
   </div>
   <div class="pbar">
    <div><h3 id="pName">Buzzer Beater</h3><span id="pNote">Works on desktop and touch screens</span></div>
    <div class="pbtns"><button class="btn main" id="fsBtn" type="button">Full screen</button><a class="btn ghost" id="newTab" href="games/buzzer-beater.html" target="_blank" rel="noopener">Open in new tab</a></div>
   </div>
  </div>
- <div class="facts rv" id="facts">
+ <div class="facts rv" id="facts-bb">
   <div><b>Shootaround</b><span>Free shooting with a power meter and real rim physics</span></div>
   <div><b>60-second challenge</b><span>Score as much as you can before the buzzer</span></div>
   <div><b>Vs bots</b><span>1 to 5 a side, half or full court, three skill levels</span></div>
   <div><b>Play online</b><span>Make a room, share the code, no accounts needed</span></div>
+ </div>
+ <div class="facts" id="facts-ls" hidden>
+  <div><b>Endless highway</b><span>Weave between lanes of traffic at full throttle</span></div>
+  <div><b>Garage</b><span>Pick your bike, then pull wheelies and burnouts</span></div>
+  <div><b>Ride online</b><span>Share a room code and ride the same road together</span></div>
+  <div><b>Your rules</b><span>Room hosts choose traffic or an empty road</span></div>
  </div>
 </section>
 </div>
@@ -193,6 +225,9 @@ a.card:hover{transform:translateY(-8px) rotate(-.6deg)}
 .thumb .svthumb{position:absolute;inset:0;width:100%;height:100%;transition:transform .6s cubic-bezier(.3,1.4,.5,1)}
 a.card:hover .svthumb{transform:scale(1.06)}
 .thumb .live{z-index:1}
+.thumb.ls{background:linear-gradient(170deg,#2b1250,#c2386a 60%,#ffb35c)}
+.thumb.ls svg{width:52%;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+a.card:hover .thumb.ls svg{transform:translateY(-6px) rotate(-6deg) scale(1.06)}
 .thumb.bb{background:linear-gradient(160deg,#ff6a1a,#c2263f)}
 .thumb.bb svg{width:46%;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
 a.card:hover .thumb.bb svg{transform:rotate(25deg) scale(1.08)}
@@ -210,16 +245,16 @@ a.card:hover .thumb.bb svg{transform:rotate(25deg) scale(1.08)}
 @media(max-width:560px){.grid{grid-template-columns:1fr}}
 </style>
 <section class="wrap ev" id="everything">
- <div class="sh rv"><div><h2>Everything on Gooeylouai</h2><p>One game so far, with more oozing in soon.</p></div></div>
+ <div class="sh rv"><div><h2>Everything on Gooeylouai</h2><p>Two games so far, with more oozing in soon.</p></div></div>
  <div class="grid">
   <a class="card rv" href="#play" data-pick="bb">
    <div class="thumb bb"><span class="live">Play now</span><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="92" fill="#ff8a1f" stroke="#1a0d08" stroke-width="7"/><path d="M-92 0H92M0-92V92M-60-70C-30-30-30 30-60 70M60-70C30-30 30 30 60 70" stroke="#1a0d08" stroke-width="7" fill="none"/></svg></div>
    <div class="tx"><h3>Buzzer Beater</h3><p>3D first-person basketball with dunks, bots and online rooms.</p><div class="tags"><span>3D</span><span>Sports</span><span>Multiplayer</span></div></div>
   </a>
-  <div class="card soon rv">
-   <svg width="84" height="84" viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#goo)"><circle class="gb" cx="50" cy="50" r="26" fill="#2fd9ad"/><circle class="gb b2" cx="72" cy="38" r="14" fill="#2fd9ad"/><circle class="gb b3" cx="30" cy="66" r="12" fill="#2fd9ad"/></g></svg>
-   <h3>Something new is brewing</h3><p>The next thing lands here.</p>
-  </div>
+  <a class="card rv" href="#play" data-pick="ls">
+   <div class="thumb ls"><span class="live">Play now</span><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-70 -20 Q0 -55 70 -20 L58 10 Q0 -10 -58 10Z" fill="#fff6ec"/><path d="M-40 -32 Q0 -52 40 -32 L32 -16 Q0 -30 -32 -16Z" fill="#9fe3ff"/><rect x="-22" y="8" width="44" height="80" rx="18" fill="#14070b"/><rect x="-36" y="12" width="72" height="14" rx="6" fill="#23143a"/><rect x="-28" y="15" width="14" height="8" rx="2" fill="#ff2e4a"/><rect x="14" y="15" width="14" height="8" rx="2" fill="#ff2e4a"/><rect x="-84" y="-22" width="34" height="8" rx="4" fill="#23143a"/><rect x="50" y="-22" width="34" height="8" rx="4" fill="#23143a"/></svg></div>
+   <div class="tx"><h3>Lane Splitter</h3><p>Ride a motorcycle through endless highway traffic, solo or with friends.</p><div class="tags"><span>3D</span><span>Racing</span><span>Multiplayer</span></div></div>
+  </a>
   <div class="card soon rv">
    <svg width="84" height="84" viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#goo)"><circle class="gb" cx="50" cy="50" r="26" fill="#ffc93c"/><circle class="gb b4" cx="28" cy="36" r="14" fill="#ffc93c"/><circle class="gb b5" cx="70" cy="66" r="12" fill="#ffc93c"/></g></svg>
    <h3>Room for more</h3><p>Games, toys and experiments.</p>
@@ -257,11 +292,12 @@ const root=document.documentElement;root.classList.add('js');
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}},{threshold:.12,rootMargin:'0px 0px -6% 0px'});
 document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=(i%3)*90+'ms';io.observe(el);});
 const screen=document.getElementById('screen'),$=id=>document.getElementById(id);
-const GAMES={bb:{t:'Buzzer Beater',src:'games/buzzer-beater.html',sub:'3D first-person basketball. Shoot, dunk, take on bots or play friends online.',note:'Works on desktop and touch screens',facts:true}};
+const GAMES={bb:{t:'Buzzer Beater',src:'games/buzzer-beater.html',sub:'3D first-person basketball. Shoot, dunk, take on bots or play friends online.',note:'Works on desktop and touch screens'},
+ ls:{t:'Lane Splitter',src:'games/lane-splitter.html',sub:'First-person motorcycle riding on an endless highway. Ride solo or with friends online.',note:'Keyboard or touch controls'}};
 let cur='bb';
 function pick(g){if(!GAMES[g])return;const f=screen.querySelector('iframe');if(f&&g!==cur)f.remove();cur=g;const G=GAMES[g];
  screen.querySelectorAll('.poster').forEach(p=>p.hidden=screen.querySelector('iframe')?true:p.dataset.g!==g);
- $('gTitle').textContent=G.t;$('gSub').textContent=G.sub;$('pName').textContent=G.t;$('pNote').textContent=G.note;$('newTab').href=G.src;$('facts').hidden=!G.facts;
+ $('gTitle').textContent=G.t;$('gSub').textContent=G.sub;$('pName').textContent=G.t;$('pNote').textContent=G.note;$('newTab').href=G.src;for(const k in GAMES){const e=$('facts-'+k);if(e)e.hidden=k!==g;}
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.g===g)));}
 function load(){let f=screen.querySelector('iframe');if(f)return f;const G=GAMES[cur];f=document.createElement('iframe');f.src=G.src;f.title=G.t;
  f.allow='fullscreen; autoplay; gamepad; clipboard-write';f.setAttribute('allowfullscreen','');screen.querySelectorAll('.poster').forEach(p=>p.hidden=true);screen.appendChild(f);f.focus();return f;}
