@@ -160,7 +160,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
     <span><kbd>W</kbd><kbd>↑</kbd></span><span>Throttle (watch the right hand twist)</span>
     <span><kbd>S</kbd><kbd>↓</kbd></span><span>Brake (rear brake drops a wheelie)</span>
     <span><kbd>A</kbd><kbd>D</kbd><kbd>←</kbd><kbd>→</kbd></span><span>Lean left and right; lean hard to scrape knees and pegs</span>
-    <span><kbd>Ctrl</kbd><kbd>Shift</kbd></span><span>Pop the front up. Then it's all throttle: hold <kbd>W</kbd> to bring it up higher, ease off to let it down. Once the front wheel touches down, press Ctrl again for the next one. Past vertical you loop it.</span>
+    <span><kbd>Ctrl</kbd><kbd>Shift</kbd></span><span>Pop the front up. Then it's all throttle: hold <kbd>W</kbd> to bring it up higher, ease off to let it down. Once the front wheel touches down, press Ctrl again for the next one. Keep it pinned at the top and it sits on its tail, throwing sparks off the back fender. Snap it up too fast and you loop it.</span>
     <span><kbd>W</kbd>+<kbd>Space</kbd></span><span>Burnout: front brake on, rear tyre spins and smokes. The bike slows gradually rather than stopping dead</span>
     <span><kbd>Q</kbd><kbd>E</kbd></span><span>Shift down and up (manual gearbox)</span>
     <span><kbd>X</kbd></span><span>Look over your shoulder</span>
@@ -609,6 +609,14 @@ function zeroTo100(sp){const ph=physOf(sp);let v=0,g=0,t=0;
   rpm=Math.max(rpm,sp.idle+0.45*ph.red);const a=Math.min(ph.cap,ph.tpk*shapeT(rpm,ph.red)*ph.gears[g]/sp.rr*0.9/ph.mass)-(0.6*sp.cda*v*v+0.015*ph.mass*9.81)/ph.mass;v+=a*0.01;t+=0.01;}
  return t;}
 const SPECS={};BIKES.forEach(b=>SPECS[b.id]=b);
+let TAIL={p:1.64,pt:[0,1,1]};
+/* Find how far the bike can wheelie before its tail hits the road (pivoting on the rear axle), and which point touches. */
+function tailContact(geo){const a=geo.attributes.position.array,P=[];
+ for(let i=0;i<a.length;i+=3)if(a[i+2]>WB/2-0.5&&a[i+1]>0.25)P.push(a[i],a[i+1],a[i+2]);
+ for(let p=0.9;p<1.85;p+=0.005){const c=Math.cos(p),sn=Math.sin(p);let mn=1e9,j=-1;
+  for(let i=0;i<P.length;i+=3){const h=R+(P[i+1]-R)*c-(P[i+2]-WB/2)*sn;if(h<mn){mn=h;j=i;}}
+  if(mn<=0.015)return{p,pt:[0,P[j+1],P[j+2]]};}
+ return{p:1.64,pt:[0,R+0.6,WB/2+0.3]};}
 let SPEC,R=0.31,RF=0.31,WB=1.42,KIT,GEARS,NG,IDLE,REDLINE,MASS,MAXLEAN,MU,TPK,VMAX,CDA,WK,TACH,CAP;
 const torque=r=>TPK*shapeT(r,REDLINE);
 function applySpec(sp){const ph=physOf(sp);
@@ -768,7 +776,7 @@ function buildBike(sp){
  yaw.add(lean);lean.add(pivot);pivot.position.set(0,R,WB/2);pivot.add(body);body.position.set(0,-R,-WB/2);scene.add(yaw);
  const kit=sp.kind==='dirt'?dirtParts():sportParts();
  const sprung=new THREE.Group();body.add(sprung);
- sprung.add(mkMesh(kit.L));kit.chassisObjs.forEach(o=>sprung.add(o));
+ const lm=mkMesh(kit.L);sprung.add(lm);kit.chassisObjs.forEach(o=>sprung.add(o));TAIL=tailContact(lm.geometry);
  // steering head: rotates about the raked steering axis
  const g1=new THREE.Group(),g2=new THREE.Group(),g3=new THREE.Group(),g4=new THREE.Group();
  g1.position.fromArray(kit.head);g1.rotation.x=kit.rake;g3.rotation.x=-kit.rake;g4.position.set(-kit.head[0],-kit.head[1],-kit.head[2]);
@@ -1215,7 +1223,7 @@ let B;
 function resetBike(){
  B={x:5.25,s:B?B.s:0,v:0,psi:0,phi:0,p:0,pd:0,wt:0,gear:0,rpm:IDLE,thr:0,brk:0,steer:0,shiftCD:0,shiftCut:0,slip:0,slipT:0,
   wheelieT:0,wMode:false,wPrev:false,wUp:false,wAge:0,top:0,score:0,dist:0,near:0,bestW:0,maxLean:0,shake:0,spin:0,crashT:0,cy:0,startS:0,limiter:false,psiDot:0,
-  burn:false,burnT:0,rws:0,pops:0,prevThr:0,scrape:0,railSpark:0,aLong:0,fc:0,fv:0,rc:0,rv:0,bar:0,barV:0,barVis:0,wob:0,bumpD:6,rbD:-1,rbA:0,flAcc:0,fuAcc:0,fl:0};
+  burn:false,burnT:0,rws:0,pops:0,prevThr:0,scrape:0,railSpark:0,aLong:0,fc:0,fv:0,rc:0,rv:0,bar:0,barV:0,barVis:0,wob:0,bumpD:6,rbD:-1,rbA:0,flAcc:0,fuAcc:0,fl:0,tsc:0,fxB:0,fxF:0};
  B.startS=B.s;
 }
 const keys={};
@@ -1227,7 +1235,7 @@ let state='menu',paused=false,menuView='main',popReq=false;
 const popBox=$('pop');let lastPop=0;
 function pop(t,sub){const now=performance.now();if(now-lastPop<250&&!sub)return;lastPop=now;const d=document.createElement('div');d.className='pp';d.textContent=t;if(sub){const s=document.createElement('small');s.textContent=sub;d.appendChild(s);}popBox.appendChild(d);while(popBox.children.length>3)popBox.firstChild.remove();setTimeout(()=>d.remove(),1500);}
 function shift(d){const g=B.gear+d;if(g<0||g>NG-1||B.shiftCD>0)return;B.gear=g;B.shiftCD=0.28;B.shiftCut=0.09;sfxShift();}
-function crash(why,kind){
+function crash(why,kind){B.tsc=0;
  if(state!=='play')return;
  const fwd=new THREE.Vector3(Math.sin(B.psi),0,-Math.cos(B.psi)),right=new THREE.Vector3(Math.cos(B.psi),0,Math.sin(B.psi)),vel=fwd.clone().multiplyScalar(B.v);
  let spin;
@@ -1325,12 +1333,12 @@ function step(dt,t){
   if(popReq&&!B.burn&&B.v>0.5&&!B.wMode){B.wMode=true;B.wUp=false;B.wAge=0;B.wt=Math.max(B.wt,0.5);}
   popReq=false;
   if(B.wMode){B.wAge+=dt;
-   B.wt=clamp(B.wt+(B.thr-0.45)*1.7*dt,0,1.5);
+   B.wt=clamp(B.wt+(B.thr-0.45)*1.7*dt,0,B.thr>0.85?TAIL.p+0.1:1.5);
    if(B.p>0.15)B.wUp=true;
    if((B.wUp&&B.p<0.035&&B.pd<=0)||(!B.wUp&&B.wAge>1.2)||B.burn){B.wMode=false;B.wt=0;}}
   else B.wt=Math.max(0,B.wt-1.3*dt);
   let pT;
-  if(B.wt>0){const cap=B.p>0.25?(B.thr>0.2?1.52:0):clamp((lift-1.0)/4.5,0,1)*1.52;pT=Math.min(B.wt,cap);}
+  if(B.wt>0){const cap=B.p>0.25?(B.thr>0.85?TAIL.p+0.1:B.thr>0.2?1.52:0):clamp((lift-1.0)/4.5,0,1)*1.52;pT=Math.min(B.wt,cap);}
   else pT=clamp((lift-9.6)/6,0,1)*0.45;
   if(B.burn)pT=0;
   const pdd=18*(pT-B.p)-5.5*B.pd-B.brk*26;
@@ -1339,7 +1347,11 @@ function step(dt,t){
    if(B.pd<-0.4){B.fv+=-B.pd*(SPEC.kind==='dirt'?0.75:0.5);
     if(Math.abs(B.bar)>0.12&&B.pd<-1.2&&B.v>6){B.wob=Math.min(0.32,Math.abs(B.bar)*1.1);B.psi+=B.bar*0.06;B.shake=Math.max(B.shake,1.2);pop('Tank slapper!');}}
    if(B.pd<-2.4){B.shake=Math.max(B.shake,1);if(B.pd<-3.4)pop('Hard landing');}B.p=0;B.pd=Math.max(0,B.pd);}
-  if(B.p>1.64)crash('Looped it. Went past vertical and over the back.','loop');
+  // the tail is a hard stop: sit on it and it scrapes; slam into it and you go over the back
+  if(B.p>=TAIL.p){if(B.pd>1.25)crash('Looped it. Slammed the tail and went over the back.','loop');
+   else{if(B.pd>0.7){B.shake=Math.max(B.shake,0.9);if(B.tsc<=0)pop('Tail scrape!');}B.p=TAIL.p;if(B.pd>0)B.pd=-B.pd*0.15;}}
+  B.tsc=state==='play'&&B.p>TAIL.p-0.03&&B.v>1.5?clamp(B.v/14,0.35,1):0;
+  if(B.tsc>0){B.v=Math.max(0,B.v-(1.4+B.v*0.025)*dt);B.score+=B.tsc*dt*45;}
   if(B.p>0.16){B.wheelieT+=dt;B.score+=dt*(25+B.v*1.2)*(1+B.p);}
   else if(B.wheelieT>0){if(B.wheelieT>1.2)pop('Wheelie '+B.wheelieT.toFixed(1)+' s','+'+Math.round(B.wheelieT*(25+B.v*1.2)));B.bestW=Math.max(B.bestW,B.wheelieT);B.wheelieT=0;}
   if(B.wheelieT>B.bestW)B.bestW=B.wheelieT;
@@ -1403,6 +1415,30 @@ const spdTxt=v=>S.units==='kmh'?Math.round(v*KMH)+' km/h':Math.round(v*MPH)+' mp
 let camMode=S.cam,dashN=0;
 const W1=new THREE.Vector3(),W2=new THREE.Vector3(),W3=new THREE.Vector3();
 const rnd=a=>(Math.random()-0.5)*a;
+/* sparks off the back fender when the tail drags on the road */
+function tailSparks(sprung,pt,k0,psi,v,dt){const sx=Math.sin(psi),cz=-Math.cos(psi);
+ for(const dx of [-0.09,0.09]){gPt(sprung,dx,pt[1],pt[2],W3);let k=k0*110*dt;
+  while(k>0){if(Math.random()<k){const f=0.35+Math.random()*0.35;sparks.emit(W3.x+rnd(0.06),0.03,W3.z+rnd(0.06),sx*v*f+rnd(2.4),0.4+Math.random()*2.2,cz*v*f+rnd(2.4),0.25+Math.random()*0.4,0.055,0.02);}k-=1;}}
+ if(Math.random()<k0*dt*30)glow.emit(W3.x,0.08,W3.z,sx*v*0.9,0,cz*v*0.9,0.05,0.45,0.9);}
+/* exhaust flames + fumes for another rider, from what their game reports */
+function remoteFx(r,dt,dist){const f=r.fx;if(!f||r.crashed)return;r.yaw.updateMatrixWorld(true);
+ const sx=Math.sin(r.psi),cz=-Math.cos(r.psi),bvx=sx*r.v,bvz=cz*r.v,ex=r.ex,ed=r.exDir;
+ gPt(r.sprung,ex[0],ex[1],ex[2],W1);gPt(r.sprung,ex[0]+ed[0],ex[1]+ed[1],ex[2]+ed[2],W2);W2.sub(W1);
+ r.flAcc+=f.b*dt*(0.6+Math.random()*0.8);
+ while(r.flAcc>=1){r.flAcc-=1;const len=0.5+Math.random()*0.7,n=9+(Math.random()*6|0);
+  for(let q=0;q<n;q++){const sp2=(5+Math.random()*8)*len,ff=q/n;flames.emit(W1.x+W2.x*0.02,W1.y+W2.y*0.02,W1.z+W2.z*0.02,W2.x*sp2+bvx+rnd(0.9),W2.y*sp2+rnd(0.9),W2.z*sp2+bvz+rnd(0.9),0.05+Math.random()*0.1,0.09+ff*0.05,0.26+Math.random()*0.3,ff);}
+  glow.emit(W1.x+W2.x*0.18,W1.y+W2.y*0.18,W1.z+W2.z*0.18,bvx*0.95,0,bvz*0.95,0.12,0.7,1.4);
+  fumes.emit(W1.x+W2.x*0.3,W1.y+W2.y*0.3,W1.z+W2.z*0.3,W2.x*2.5+bvx*0.7,W2.y*2.5+0.3,W2.z*2.5+bvz*0.7,0.8+Math.random()*0.7,0.15,0.9+Math.random()*0.5,0.05);
+  if(dist<40&&(f.pop||Math.random()<0.35))popAt(dist);}
+ const two=r.bid==='d125';r.fuAcc+=f.f*dt*(r.v<28?1:0.3);
+ while(r.fuAcc>=1){r.fuAcc-=1;const sp3=1.2+f.t*3;fumes.emit(W1.x,W1.y,W1.z,W2.x*sp3+bvx*0.85+rnd(0.3),W2.y*sp3+0.2+rnd(0.3),W2.z*sp3+bvz*0.85+rnd(0.3),0.9+Math.random()*1.1,0.07,0.5+Math.random()*0.5+(two?0.4:0));}
+ if(f.burn>0){gPt(r.body,0,0.04,r.WB/2+0.08,W1);const bx=-sx,bz=-cz;let k=f.burn*95*dt;
+  while(k>0){if(Math.random()<k){const back=1.5+Math.random()*3.5,low=Math.random()<0.45;
+   smoke.emit(W1.x+rnd(0.25),0.12+Math.random()*0.15,W1.z+rnd(0.25),bx*back+bvx*0.6+rnd(1.8),low?0.1+Math.random()*0.3:0.5+Math.random()*1.1,bz*back+bvz*0.6+rnd(1.8),2.6+Math.random()*2.2,0.25,low?2.6+Math.random()*1.4:1.8+Math.random()*1.4);}k-=1;}}
+ if(f.sc){const sd=f.sc>0?1:-1;gPt(r.sprung,sd*r.peg[0],r.peg[1],r.peg[2],W3);let k=Math.abs(f.sc)*90*dt;
+  while(k>0){if(Math.random()<k)sparks.emit(W3.x,0.03,W3.z,bvx*0.55+rnd(2),0.5+Math.random()*1.6,bvz*0.55+rnd(2),0.25+Math.random()*0.35,0.05,0.02);k-=1;}}
+ if(f.tail>0)tailSparks(r.sprung,r.tail,f.tail,r.psi,r.v,dt);}
+function popAt(dist){if(!au)return;const g=Math.max(0.05,1-dist/40);burst(0.07+Math.random()*0.05,350+Math.random()*500,1.2,(0.5+Math.random()*0.4)*g);}
 function visuals(dt){
  const now=performance.now()/1000;
  bike.yaw.position.set(B.x,0,-B.s);
@@ -1427,7 +1463,7 @@ function visuals(dt){
  if(state!=='menu'&&dt>0){
   gPt(bike.sprung,KIT.ex[0],KIT.ex[1],KIT.ex[2],W1);gPt(bike.sprung,KIT.ex[0]+KIT.exDir[0],KIT.ex[1]+KIT.exDir[1],KIT.ex[2]+KIT.exDir[2],W2);W2.sub(W1);
   const hi=B.rpm/REDLINE,bvx=Math.sin(B.psi)*B.v,bvz=-Math.cos(B.psi)*B.v,play=state==='play';
-  const bursts=play?(B.limiter&&B.thr>0.3?22:0)+(B.pops>0?14:0)+(hi>0.85&&B.thr>0.7?5:0):0;
+  const bursts=play?(B.limiter&&B.thr>0.3?22:0)+(B.pops>0?14:0)+(hi>0.85&&B.thr>0.7?5:0):0;B.fxB=bursts;
   B.flAcc+=bursts*dt*(0.6+Math.random()*0.8);
   while(B.flAcc>=1){B.flAcc-=1;const len=0.5+Math.random()*0.7,n=9+(Math.random()*6|0);
    for(let q=0;q<n;q++){const sp2=(5+Math.random()*8)*len,f=q/n;flames.emit(W1.x+W2.x*0.02,W1.y+W2.y*0.02,W1.z+W2.z*0.02,W2.x*sp2+bvx+rnd(0.9),W2.y*sp2+rnd(0.9),W2.z*sp2+bvz+rnd(0.9),0.05+Math.random()*0.1,0.09+f*0.05,0.26+Math.random()*0.3,f);}
@@ -1436,7 +1472,7 @@ function visuals(dt){
    B.fl=1;if(B.pops>0||Math.random()<0.35)sfxPop();}
   B.fl=Math.max(0,B.fl-dt*14);fireLight.position.copy(W1).addScaledVector(W2,0.25);fireLight.intensity=B.fl*(3+Math.random()*2);
   const two=SPEC.id==='d125',fr=play||state==='crashed'?(two?10:2.5)+B.thr*hi*(two?34:9)+(B.burn?B.thr*12:0):0;
-  B.fuAcc+=fr*dt*(B.v<28?1:0.3);
+  B.fxF=fr;B.fuAcc+=fr*dt*(B.v<28?1:0.3);
   while(B.fuAcc>=1){B.fuAcc-=1;const sp3=1.2+B.thr*3;fumes.emit(W1.x,W1.y,W1.z,W2.x*sp3+bvx*0.85+rnd(0.3),W2.y*sp3+0.2+rnd(0.3),W2.z*sp3+bvz*0.85+rnd(0.3),0.9+Math.random()*1.1,0.07,0.5+Math.random()*0.5+(two?0.4:0));}
   // burnout smoke: sprays back off the spinning tyre, billows and rolls downwind
   if(B.burn&&B.thr>0.2){bodyPt(0,0.04,WB/2+0.08,W1);const bx=-Math.sin(B.psi),bz=Math.cos(B.psi);let k=B.thr*95*dt;
@@ -1451,6 +1487,7 @@ function visuals(dt){
    const src=[J['kn'+k2]];if(B.scrape>0.5)src.push(gPt(bike.sprung,sd*KIT.peg[0],KIT.peg[1],KIT.peg[2],W3));
    for(const p of src){let k=B.scrape*90*dt;while(k>0){if(Math.random()<k)sparks.emit(p.x,0.03,p.z,Math.sin(B.psi)*B.v*0.55+rnd(2),0.5+Math.random()*1.6,-Math.cos(B.psi)*B.v*0.55+rnd(2),0.25+Math.random()*0.35,0.05,0.02);k-=1;}}}
   if(state==='crashed'&&B.v>3){bodyPt(0,0.3,0,W1);let k=B.v*3*dt;while(k>0){if(Math.random()<k)sparks.emit(W1.x+rnd(0.5),0.05,W1.z+rnd(0.5),Math.sin(B.psi)*B.v*0.6+rnd(3),Math.random()*2,-Math.cos(B.psi)*B.v*0.6+rnd(3),0.3+Math.random()*0.4,0.05,0.02);k-=1;}}
+  if(B.tsc>0&&state==='play')tailSparks(bike.sprung,TAIL.pt,B.tsc,B.psi,B.v,dt);
   if(B.railSpark){const x=B.railSpark>0?12.8:-9.3;for(let i=0;i<6;i++)sparks.emit(x,0.6,-B.s,rnd(2),Math.random()*2,-B.v*0.5+rnd(3),0.3+Math.random()*0.3,0.05,0.02);B.railSpark=0;}
  } else fireLight.intensity=0;
  const sc=renderer.getDrawingBufferSize(W3).y/(2*Math.tan(camera.fov*Math.PI/360));
@@ -1535,7 +1572,7 @@ function hud(){
  const u=S.units==='kmh'?KMH:MPH;
  setT('sc',Math.round(B.score).toLocaleString());
  setT('dist',((B.s-B.startS)/1000).toFixed(1)+' km');setT('nm',String(B.near));setT('lw',Math.max(B.bestW,B.wheelieT).toFixed(1)+' s');
- const m=B.mult||1;setT('mult',B.burn?'Burnout':B.scrape>0?'Scraping!':m>1.05?(B.x<-0.2?'Wrong side ×2 · ':'')+'Score ×'+m.toFixed(1):'');
+ const m=B.mult||1;setT('mult',B.burn?'Burnout':B.tsc>0?'Tail scrape!':B.scrape>0?'Scraping!':m>1.05?(B.x<-0.2?'Wrong side ×2 · ':'')+'Score ×'+m.toFixed(1):'');
  setT('sp',String(Math.round(B.v*u)));setT('unit',S.units==='kmh'?'km/h':'mph');setT('gear',String(B.gear+1));
  setT('top',String(Math.round(B.top*u)));setT('vmax',String(Math.round(VMAX*u)));
  H.thrI.style.width=(B.thr*100).toFixed(0)+'%';H.brkI.style.width=(B.brk*100).toFixed(0)+'%';
@@ -1577,7 +1614,7 @@ function audio(){
  const sq=!paused&&state==='play'?(B.burn?B.thr*0.45:B.slip>0.9?(B.slip-0.9)*2.5:0):0;
  au.screech.gain.setTargetAtTime(sq,t,0.04);
  au.grind.gain.setTargetAtTime(!paused&&state==='crashed'&&B.v>1?Math.min(0.5,B.v/40):0,t,0.08);
- au.scrape.gain.setTargetAtTime(!paused&&state==='play'?B.scrape*0.35:0,t,0.03);
+ au.scrape.gain.setTargetAtTime(!paused&&state==='play'?Math.max(B.scrape,B.tsc*1.2)*0.35:0,t,0.03);
  au.master.gain.setTargetAtTime(S.volume,t,0.05);
 }
 function sfxShift(){if(!au)return;const t=AC.currentTime;au.eg.gain.cancelScheduledValues(t);au.eg.gain.setValueAtTime(0.02,t);}
@@ -1715,7 +1752,7 @@ function buildRemote(sp,col){const sv=[R,RF,WB];R=sp.rr;RF=sp.rf;WB=sp.wb;
  const mk=L=>{const m=new THREE.Mesh(merge(L),mats);m.castShadow=true;return m;};
  const yaw=new THREE.Group(),lean=new THREE.Group(),pivot=new THREE.Group(),body=new THREE.Group();
  yaw.add(lean);lean.add(pivot);pivot.position.set(0,R,WB/2);pivot.add(body);body.position.set(0,-R,-WB/2);
- const sprung=new THREE.Group();body.add(sprung);sprung.add(mk(kit.L));kit.chassisObjs.forEach(o=>sprung.add(o));
+ const sprung=new THREE.Group();body.add(sprung);const lm=mk(kit.L);sprung.add(lm);kit.chassisObjs.forEach(o=>sprung.add(o));const tc=tailContact(lm.geometry);
  const g1=new THREE.Group(),g2=new THREE.Group(),g3=new THREE.Group(),g4=new THREE.Group();
  g1.position.fromArray(kit.head);g1.rotation.x=kit.rake;g3.rotation.x=-kit.rake;g4.position.set(-kit.head[0],-kit.head[1],-kit.head[2]);
  sprung.add(g1);g1.add(g2);g2.add(g3);g3.add(g4);g4.add(mk(kit.LS));kit.steerObjs.forEach(o=>g4.add(o));
@@ -1739,7 +1776,7 @@ function buildRemote(sp,col){const sv=[R,RF,WB];R=sp.rr;RF=sp.rf;WB=sp.wb;
   const bt=rmesh(RIDER.bt[i].geometry);bt.position.copy(ft);const yv=new V3().subVectors(kn,ft).normalize();basisYX(yv,new V3().crossVectors(fwd,yv),bt.quaternion);}
  const tag=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));tag.scale.set(1.7,0.425,1);tag.position.y=2.35;yaw.add(tag);
  scene.add(yaw);R=sv[0];RF=sv[1];WB=sv[2];
- return{yaw,lean,pivot,steer:g2,rider,rw:kit.rw,fw:kit.fw,tag,pm,R:sp.rr,RF:sp.rf};}
+ return{yaw,lean,pivot,body,sprung,steer:g2,rider,rw:kit.rw,fw:kit.fw,tag,pm,R:sp.rr,RF:sp.rf,WB:sp.wb,ex:kit.ex,exDir:kit.exDir,peg:kit.peg,tail:tc.pt,tailP:tc.p,flAcc:0,fuAcc:0,fx:null};}
 function setTag(r,n,col){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
  g.fillStyle='rgba(14,16,20,.72)';g.beginPath();if(g.roundRect)g.roundRect(4,8,248,48,24);else g.rect(4,8,248,48);g.fill();
  g.fillStyle=col;g.beginPath();g.arc(32,32,10,0,7);g.fill();g.fillStyle='#fff';g.font='600 28px Barlow, Arial, sans-serif';g.textBaseline='middle';g.fillText(n,52,33);
@@ -1756,6 +1793,7 @@ function ingest(r,p){const q=p.presence.q;if(!Array.isArray(q)||q.length<8)retur
  r.tx=numv(q[0],-2000,2000)/100;r.ts=numv(q[1],-1e9,1e9)/10;r.psi=numv(q[2],-2000,2000)/1000;r.phi=numv(q[3],-2000,2000)/1000;
  r.p=numv(q[4],0,2000)/1000;r.v=numv(q[5],0,20000)/100;r.bar=numv(q[6],-2000,2000)/1000;r.crashed=q[7]===1;r.lt=performance.now();
  if(r.first){r.x=r.tx;r.s=r.ts;r.first=false;}
+ const fx=p.presence.fx;r.fx=Array.isArray(fx)&&fx.length>=7?{b:numv(fx[0],0,60),f:numv(fx[1],0,80),burn:numv(fx[2],0,100)/100,sc:numv(fx[3],-100,100)/100,tail:numv(fx[4],0,100)/100,t:numv(fx[5],0,100)/100,pop:fx[6]===1}:null;
  const sc=p.presence.sc;r.sc=Array.isArray(sc)&&sc.length===3?sc.map(v=>numv(v,0,1e9)):null;
  const ss=p.presence.ss;r.ss=Array.isArray(ss)&&ss.length===2?[numv(ss[0],0,1e16),numv(ss[1],0,1e9)]:null;}
 function animRemote(r,dt){const age=Math.min(0.6,(performance.now()-r.lt)/1000),cs=Math.cos(r.psi),sn=Math.sin(r.psi);
@@ -1765,7 +1803,9 @@ function animRemote(r,dt){const age=Math.min(0.6,(performance.now()-r.lt)/1000),
  const lt=r.crashed?Math.sign(r.phi||1)*1.45:r.phi;r.lv+=(lt-r.lv)*Math.min(1,dt*(r.crashed?4:14));
  r.yaw.position.set(r.x,0,-r.s);r.yaw.rotation.y=-r.psi;r.lean.rotation.z=-r.lv;r.pivot.rotation.x=r.crashed?0:r.p;
  r.rw.rotation.x-=r.v/r.R*dt;r.fw.rotation.x-=r.v/r.RF*dt;r.steer.rotation.y=-r.bar;r.rider.visible=!r.crashed;
- const near=Math.abs(r.s-B.s);r.yaw.visible=near<1500;r.tag.visible=near<450;}
+ const near=Math.abs(r.s-B.s);r.yaw.visible=near<1500;r.tag.visible=near<450;
+ if(r.pivot.rotation.x>r.tailP)r.pivot.rotation.x=r.tailP;
+ if(near<260&&dt>0)remoteFx(r,dt,Math.hypot(near,r.x-B.x));}
 function netSpawnS(){const rs=peersNow.filter(p=>p.presence.md==='ride'&&Array.isArray(p.presence.q)&&p.presence.q[7]!==1);
  if(!rs.length)return 0;const p=rs[Math.random()*rs.length|0];return Math.max(0,numv(p.presence.q[1],-1e9,1e9)/10-30);}
 /* score attack */
@@ -1797,8 +1837,8 @@ function netStep(dt){if(!room){if(mirror)setMirror(false);return;}const riding=o
  else if(RMT.size)clearRemotes();
  sendT-=dt;if(sendT<=0){sendT=riding?1/15:0.4;const P={md:riding?'ride':menuView==='online'&&state==='menu'?'lobby':'menu',n:myName||null,c:bikeColor(SPEC),b:SPEC.id,rh:iHost&&netConn?{tr:roomTraffic?1:0}:null};
   if(riding){const r=v=>Math.round(v);P.q=[r(B.x*100),r(B.s*10),r(B.psi*1000),r(B.phi*1000),r(B.p*1000),r(B.v*100),r((B.barVis||0)*1000),state==='crashed'?1:0];
-   P.sc=[r(B.score),r(B.top*KMH),r((B.s-B.startS)/10)];P.ss=SA?[SA.id,r(SA.pts)]:null;P.sa=SA&&SA.host===myPeer&&SA.left>-8?{id:SA.id,l:Math.round(SA.left*10)/10}:null;P.tf=shareHost()?packTraffic():null;}
-  else{P.q=null;P.sc=null;P.ss=null;P.sa=null;P.tf=null;}
+   P.sc=[r(B.score),r(B.top*KMH),r((B.s-B.startS)/10)];P.fx=[r(B.fxB),r(B.fxF),B.burn&&B.thr>0.2?r(B.thr*100):0,r(B.scrape*100)*(B.phi>0?1:-1),r(B.tsc*100),r(B.thr*100),B.pops>0?1:0];P.ss=SA?[SA.id,r(SA.pts)]:null;P.sa=SA&&SA.host===myPeer&&SA.left>-8?{id:SA.id,l:Math.round(SA.left*10)/10}:null;P.tf=shareHost()?packTraffic():null;}
+  else{P.q=null;P.fx=null;P.sc=null;P.ss=null;P.sa=null;P.tf=null;}
   setP(P);}
  lbT-=dt;if(lbT<=0){lbT=.25;renderLB();}}
 function renderLB(){const lb=$('lb'),on=online&&state!=='menu';if(lb.hidden===on)lb.hidden=!on;if(!on)return;lb.textContent='';
