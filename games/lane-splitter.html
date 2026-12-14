@@ -296,6 +296,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .bkl button i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
 .bkl b{display:block;font-weight:700}.bkl small{display:block;font-size:13px;opacity:.7}
 @media(max-width:520px){.bkl{grid-template-columns:1fr}}
+#rideAl{margin:0 0 14px}#rideAl h3{margin-bottom:8px}
+#rideAl button{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;margin-bottom:8px;padding:10px 14px;border:0;border-radius:12px;background:var(--red);color:#fff;font:inherit;text-align:left;cursor:pointer}
+#rideAl button b{display:block;font-size:18px;font-weight:700}#rideAl button small{display:block;font-size:13px;opacity:.85}#rideAl button i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
 #settings{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 32px));padding:24px}
 #settings h2{font-size:36px;margin-bottom:6px}
 .tune{background:#ebe6db;border-radius:14px;padding:10px 14px 4px;margin:6px 0 8px}
@@ -320,6 +323,7 @@ input[type=range]{flex:1;accent-color:var(--red);height:44px}
 <div id="bikes" class="sheet" hidden role="dialog" aria-label="Change bike">
   <h2>Change vehicle</h2>
   <p class="bkNote" id="bkNote"></p>
+  <div id="rideAl" hidden></div>
   <div class="bkl" id="bkl"></div>
   <div class="btns"><button class="go" id="bkClose">Back to riding</button></div>
 </div>
@@ -1271,7 +1275,7 @@ function initTraffic(){
  LANES.forEach((L,li)=>{let s=B.s+(li===3?70:25)+Math.random()*30;while(s<B.s+640){spawn(li,s);s+=rgap()+12;}gapNext[li]=rgap();});
 }
 /* Riders the traffic reacts to. Solo: just you. Room host: everyone riding in the room, so one shared road. */
-function trafficRiders(){const rs=[JET?{s:B.s,x:B.x,v:B.v,me:true,hl:1,hw:0.4,nb:true}:WALK?{s:B.s,x:B.x,v:0,me:true,hl:0.35,hw:0.3}:{s:B.s,x:B.x,v:state==='crashed'?0:B.v*Math.cos(B.psi),me:true,hl:CAR?CARC.T.len/2:1,hw:CAR?CARC.T.wid/2:0.4}];
+function trafficRiders(){const rs=[JET||(PASS&&PASS.isJet)?{s:B.s,x:B.x,v:B.v,me:true,hl:1,hw:0.4,nb:true}:WALK?{s:B.s,x:B.x,v:0,me:true,hl:0.35,hw:0.3}:{s:B.s,x:B.x,v:state==='crashed'?0:B.v*Math.cos(B.psi),me:true,hl:CAR?CARC.T.len/2:1,hw:CAR?CARC.T.wid/2:0.4}];
  if(PK)rs.push({s:PK.s,x:PK.x,v:0,hl:CAR?CARC.T.len/2:1,hw:CAR?CARC.T.wid/2:0.4});
  if(shareHost())for(const w of WALKERS.values())rs.push({s:w.s,x:w.x,v:0,hl:0.35,hw:0.3});
  if(shareHost())for(const r of RMT.values())if(!r.first){const C=r.isCar&&CARSPEC[r.bid];rs.push({s:r.s,x:r.x,v:r.crashed?0:r.v*Math.cos(r.psi),r,hl:C?C.T.len/2:1,hw:C?C.T.wid/2:0.4,nb:!!r.isJet});}
@@ -1690,12 +1694,20 @@ function buildJetCockpit(sp,pm){const k=sp.len/15,z0=-sp.len/2,ze=z0+5.75*k,G=ne
  add(new THREE.PlaneGeometry(0.26,0.22),new THREE.MeshBasicMaterial({color:0x6dffb0,transparent:true,opacity:0.09,depthWrite:false,side:THREE.DoubleSide}),[0,1.0,ze-0.98],[-0.3,0,0]);
  add(BOX,dk,[0,0.9,ze-0.95],null,[0.3,0.03,0.05]);
  add(new THREE.TorusGeometry(0.56,0.03,6,24,Math.PI),dk,[0,0.72,ze-1.08],[-0.3,0,0]);
- add(new THREE.TorusGeometry(0.56,0.024,6,24,Math.PI),dk,[0,0.72,ze+0.75],[0.2,0,0]);
+ G.userData.bow2=add(new THREE.TorusGeometry(0.56,0.024,6,24,Math.PI),dk,[0,0.72,ze+0.75],[0.2,0,0]);
  for(const sd of[-1,1]){add(BOX,dk2,[sd*0.56,0.84,ze-0.15],null,[0.12,0.1,1.9]);add(BOX,dk,[sd*0.6,0.5,ze-0.15],null,[0.06,0.66,1.9]);
   add(BOX,dk2,[sd*0.46,0.66,ze-0.3],[0,0,sd*0.1],[0.14,0.16,0.7]);add(SPH,std(sd>0?0x8a1d12:0x1c4f2a,{roughness:0.5}),[sd*0.46,0.75,ze-0.4],null,[0.025,0.025,0.025]);}
  add(CYL,dk,[0,0.42,ze-0.38],[0.25,0,0],[0.03,0.5,0.03]);add(BOX,grip,[0,0.68,ze-0.44],[0.25,0,0],[0.055,0.13,0.06]);
  add(BOX,dk,[0,0.36,ze-0.55],null,[0.95,0.06,0.9]);
- G.visible=false;G.traverse(o=>{o.castShadow=false;o.receiveShadow=false;});return G;}
+ const rear=new THREE.Group();G.add(rear);G.userData.rear=rear;const radd=(geo,m,p,sc)=>{const o=new THREE.Mesh(geo,m);o.position.fromArray(p);o.scale.fromArray(sc);rear.add(o);};
+ radd(BOX,dk2,[0,0.72,ze+0.42],[0.6,0.62,0.14]);radd(BOX,dk,[0,1.06,ze+0.44],[0.36,0.12,0.1]);
+ radd(SPH,std(0xe8e8e8,{roughness:0.35,metalness:0.1}),[0,1.12,ze+0.2],[0.14,0.15,0.16]);radd(SPH,std(0x1a1d22,{roughness:0.3}),[0,1.15,ze+0.06],[0.11,0.065,0.08]);
+ radd(SPH,pm,[-0.24,0.98,ze+0.27],[0.13,0.1,0.13]);radd(SPH,pm,[0.24,0.98,ze+0.27],[0.13,0.1,0.13]);
+ radd(BOX,dk,[0,0.66,ze+0.7],[0.9,0.3,0.06]);
+ for(const sd of[-1,1]){radd(BOX,dk2,[sd*0.56,1.0,ze+1.35],[0.12,0.1,1.3]);radd(BOX,dk,[sd*0.6,0.6,ze+1.35],[0.06,0.8,1.3]);}
+ radd(BOX,dk,[0,0.36,ze+1.25],[0.95,0.06,1.1]);radd(BOX,dk2,[0,0.86,ze+2.05],[1.1,0.5,0.12]);
+ {const sc=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.22),new THREE.MeshBasicMaterial({map:mfdTex(1)}));sc.position.set(0,0.7,ze+0.5);sc.rotation.set(-0.1,Math.PI,0);sc.rotation.y=0;rear.add(sc);}
+ G.visible=false;rear.visible=false;G.traverse(o=>{o.castShadow=false;o.receiveShadow=false;});return G;}
 // ---------- particles for big fire/smoke, tracers, missiles, flash ----------
 const boom=PSys(700,THREE.AdditiveBlending,fireTex,(t,a,c,k)=>{if(t<0.12){c[0]=1;c[1]=0.95;c[2]=0.7;}else{c[0]=1;c[1]=Math.max(0.15,0.72-t*0.85);c[2]=Math.max(0.02,0.25-t*0.5);}c[3]=(1-t)*(0.8+k*0.2);},-3,2.2,{order:3});
 const bsmoke=PSys(900,THREE.NormalBlending,cloud,(t,a,c,k)=>{const sh=0.09+t*0.22+k*0.05;c[0]=sh;c[1]=sh*0.97;c[2]=sh*0.95;c[3]=0.72*Math.min(1,a*4)*Math.pow(1-t,1.2);},-1.4,0.9,{wind:WIND,nearFade:true,spin:0.9,ease:true,order:2});
@@ -1812,7 +1824,7 @@ function jetVisuals(dt){if(!PJ||!JS)return;bike.yaw.position.set(B.x,0,-B.s);
  if(state==='menu'){PJ.g.visible=true;PJ.ck.visible=false;PJ.body.visible=true;PJ.g.position.set(B.x,2.4,-B.s);PJ.g.quaternion.set(0,0,0,1);}
  else{PJ.g.visible=!JS.dead;PJ.g.position.copy(JS.P);PJ.g.quaternion.copy(JS.Q);}
  const t=performance.now()/1000,thr=JS.thr||0.45;PJ.ab.forEach(c=>{const f=0.55+thr*0.9+Math.sin(t*41)*0.06;c.scale.set(0.8+thr*0.4,f*(0.6+thr),0.8+thr*0.4);c.material.opacity=0.35+thr*0.6;c.visible=state!=='menu';});
- PJ.ms.forEach((m,i)=>m.visible=i>=4-JS.msl);
+ PJ.ms.forEach((m,i)=>m.visible=i>=4-JS.msl&&!PJ.ck.visible);
  if(state==='play'&&!JS.dead&&Math.random()<dt*(6+thr*10)){const p=_tv.set(0,0,JET.len/2+1).applyQuaternion(JS.Q).add(JS.P);fumes.emit(p.x,p.y,p.z,rnd(0.5),rnd(0.5),rnd(0.5),1,0.6,1.6,0.2);}
  if(JS.firing&&state==='play'&&Math.random()<0.7){const p=_tv.set(0,-0.1,-JET.len/2-0.7).applyQuaternion(JS.Q).add(JS.P);glow.emit(p.x,p.y,p.z,0,0,0,0.05,0.6,0.9);}}
 // HUD: reticle where the guns hit, a box on the locked car, speed/altitude/missiles
@@ -2164,11 +2176,11 @@ function updateCamera(dt,t){
   const g=menuView==='garage',a=t*(g?0.32:0.18)+(g?2.2:0),cT=JET?{len:JET.len*0.9,h:3}:CAR?CARC.T:null,r=(g?3.1:5.2)+(cT?cT.len*(g?0.72:0.6):0);
   camera.position.set(bp.x+Math.sin(a)*r,(g?1.05:1.25)+(cT?cT.h*0.45:0)+Math.sin(t*0.3)*0.15,bp.z+Math.cos(a)*r);camera.up.set(0,1,0);camera.lookAt(bp.x,(g?0.7:0.75)+(cT?cT.h*0.2:0),bp.z);
   if(g&&innerWidth>720)camera.setViewOffset(innerWidth,innerHeight,innerWidth*0.17,0,innerWidth,innerHeight);else camera.clearViewOffset();
- } else if(JET&&JS){
-  camera.clearViewOffset();const j=JS,q=j.Q,fw=T1.set(0,0,-1).applyQuaternion(q),ju=T2.set(0,1,0).applyQuaternion(q);
-  if(PJ&&PJ.ck){const fp=mode==='helmet'&&!j.dead;PJ.ck.visible=fp;PJ.body.visible=!fp;}
-  if(mode==='helmet'&&!j.dead){camera.position.copy(j.P).add(_tv.set(0,1.04,-JET.len/2+5.75*JET.len/15).applyQuaternion(q));camera.quaternion.copy(q);camera.rotateY(fpS.lx*1.5+fpS.back*1.3);camera.rotateX(fpS.ly);camS.ok=false;}
-  else{const far=mode==='far',d=(far?34:19)*JET.len/15,hh=far?8:4.2;
+ } else if((JET&&JS)||(PASS&&PASS.isJet&&pr&&pr.isJet)){
+  camera.clearViewOffset();const bs=!JET,JM=bs?pr.J2:PJ,jsp=bs?pr.jspec:JET,j=bs?{P:pr.yaw.position,Q:pr.yaw.quaternion,dead:pr.crashed}:JS,q=j.Q,fw=T1.set(0,0,-1).applyQuaternion(q),ju=T2.set(0,1,0).applyQuaternion(q);
+  if(JM&&JM.ck){const fp=mode==='helmet'&&!j.dead;JM.ck.visible=fp;JM.body.visible=!fp;JM.ck.userData.rear.visible=fp&&bs;JM.ck.userData.bow2.visible=!(fp&&bs);if(bs)JM.ms.forEach(m=>m.visible=!fp);}
+  if(mode==='helmet'&&!j.dead){const k=jsp.len/15;camera.position.copy(j.P).add(_tv.set(0,bs?1.46:1.04,-jsp.len/2+5.75*k+(bs?1.25:0)).applyQuaternion(q));camera.quaternion.copy(q);camera.rotateY(fpS.lx*1.5+fpS.back*1.3);camera.rotateX(fpS.ly);camS.ok=false;}
+  else{const far=mode==='far',d=(far?34:19)*jsp.len/15,hh=far?8:4.2;
    if(j.dead){CL.copy(j.P).setY(Math.max(1,j.P.y));CP.copy(CL).addScaledVector(fw.setY(0).normalize(),-d*1.3).setY(Math.max(CL.y,0)+hh*2);}
    else{CP.copy(j.P).addScaledVector(fw,-d).addScaledVector(UP,hh).addScaledVector(ju,hh*0.3);CL.copy(j.P).addScaledVector(fw,30);}
    const rot=fpS.lx*1.5+fpS.back;if(rot){_tv.subVectors(CP,j.P).applyAxisAngle(UP,rot);CP.copy(j.P).add(_tv);}
@@ -2347,8 +2359,30 @@ function renderBikes(){const cur=curId();
  const row=(id,col,name,sub)=>`<button class="${id===cur?'on':''}" data-id="${id}"><i style="background:${col}"></i><span><b>${name}</b><small>${sub}</small></span></button>`;
  $('bkl').innerHTML='<h3>Bikes</h3>'+BIKES.map(b=>row(b.id,bikeColor(b),b.name,b.cc+'cc · '+spdU(b.vtop))).join('')+'<h3>Cars</h3>'+CARS.map(c=>row(c.id,carColor(c),c.name,c.note+' · '+spdU(c.vtop))).join('')+'<h3>Jets</h3>'+JETS.map(j=>row(j.id,jetColor(j),j.name,j.note)).join('');
  $('bkNote').textContent=online?'Switch any time, bikes or cars. You keep your spot, speed and score, and everyone in the room sees what you switch to.':'Switch any time, bikes or cars. You keep your spot, speed and score.';}
+// friends flying jets with a free back seat
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function joinableJets(){const out=[];if(!online||!room||state!=='play')return out;
+ for(const [peer,r] of RMT){if(!r.isJet||r.first||r.crashed)continue;const p=peersNow.find(x=>x.peer===peer);if(!p||p.presence.md!=='ride'||freeSeat(r,peer)<0)continue;out.push({peer,r,name:nameOf(p)});}return out;}
+let rideAlKey='';function renderRideAl(){const el=$('rideAl'),js=joinableJets(),key=js.map(j=>j.peer+j.name+j.r.col).join('|');if(key===rideAlKey)return;rideAlKey=key;
+ el.hidden=!js.length;el.innerHTML=js.length?'<h3>Ride along</h3>'+js.map(j=>`<button data-peer="${esc(String(j.peer))}"><i style="background:${j.r.col}"></i><span><b>Join ${esc(j.name)}'s jet</b><small>${esc(j.r.jspec.name)} · back seat, you'll be put straight in</small></span></button>`).join(''):'';}
+$('rideAl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)joinJet(b.dataset.peer);});
+function joinJet(peer){const r=RMT.get(peer);if(!r||!r.isJet||r.crashed||PASS||state!=='play'||!online){pop('That jet is gone');rideAlKey='';renderRideAl();return;}
+ const seat=freeSeat(r,peer);if(seat<0){pop('The back seat is taken');return;}
+ if(JET){const k={score:B.score,dist:B.dist,near:B.near,bestW:B.bestW,top:B.top,startS:B.startS,maxLean:B.maxLean};applyVeh(SPECS[S.bike]?S.bike:'s1000');resetBike();Object.assign(B,k);}
+ if(WALK){if(WFIG){killWalker(WFIG);WFIG=null;}WALK=null;document.body.classList.remove('onfoot');}else PK=null;
+ const p=peersNow.find(x=>x.peer===peer);
+ PASS={peer,name:p?nameOf(p):'Pilot',seat,isCar:false,isJet:true,ctype:null,cT:null,lost:0,crashT:0};
+ bike.yaw.visible=false;if(PC)PC.g.visible=false;riderVis(false);Object.assign(B,{burn:false,p:0,pd:0,wMode:false,wt:0,phi:0,tsc:0,scrape:0});
+ toggleBikes(false);document.body.classList.add('inpass');camS.ok=false;pop('In '+PASS.name+"'s jet",isTouch?'Tap BAIL OUT to leave':'Press G to bail out');}
+// leaving a jet's back seat: you land back on your own vehicle on the road below
+function jetBailOut(r,was){if(r&&r.J2){r.J2.ck.visible=false;r.J2.body.visible=true;r.J2.ck.userData.rear.visible=false;r.J2.ms.forEach(m=>m.visible=true);}
+ const hw=CAR?CARC.T.wid/2:0.4,lo=-8.95+hw+0.3,hi=12.45-hw-0.3,s0=r?r.s:B.s,x0=clamp(r?r.x:B.x,lo,hi);let bx=x0,bd=1e9;
+ for(let x=lo;x<=hi;x+=0.5){if(cars.some(c=>!c.wreck&&c.s-s0>-c.len/2-12&&c.s-s0<c.len/2+40&&Math.abs(c.x-x)<c.wid/2+hw+0.6))continue;const d=Math.abs(x-x0);if(d<bd){bd=d;bx=x;}}
+ PK=null;B.x=bx;B.s=s0;B.psi=0;B.phi=0;B.p=0;B.v=CAR?22:20;B.steer=0;fitGear();
+ if(CAR){if(PC)PC.g.visible=true;}else{bike.yaw.visible=true;riderVis(true);}camS.ok=false;
+ pop(r&&r.crashed?was.name+' crashed the jet':'You bailed out','Back on your '+vehName());}
 function toggleBikes(force){if(state==='menu'||(PASS&&force!==false))return;const open=force===true?true:force===false?false:$('bikes').hidden;
- if(open)$('settings').hidden=true;$('bikes').hidden=!open;if(open)renderBikes();
+ if(open)$('settings').hidden=true;$('bikes').hidden=!open;if(open){renderBikes();rideAlKey='';renderRideAl();}
  if(state==='play')paused=open&&!online;}
 function swapBike(id){if(!SPECS[id]&&!CARSPEC[id]&&!JETSPEC[id])return;
  if(WALK&&!WALK.fly&&state==='play'){summonVeh(id);return;}
@@ -2538,9 +2572,9 @@ function netSpawnS(){const rs=peersNow.filter(p=>p.presence.md==='ride'&&Array.i
  if(!rs.length)return 0;const p=rs[Math.random()*rs.length|0];return Math.max(0,numv(p.presence.q[1],-1e9,1e9)/10-30);}
 /* ---------- riding along: hop in a friend's car or on the back of their bike ---------- */
 let PASS=null,PCAND=null,passCab=null,myPassengers=new Set(),passKey='';const FIG=new Map();
-function seatList(isCar,type){if(!isCar)return['pillion'];return type==='van'||type==='truck'?['front']:['front','rear left','rear right'];}
+function seatList(isCar,type,isJet){if(isJet)return['back seat'];if(!isCar)return['pillion'];return type==='van'||type==='truck'?['front']:['front','rear left','rear right'];}
 function takenSeats(driver){const t=new Set();for(const p of peersNow){const ps=p.presence.ps;if(p.presence.md==='pass'&&ps&&ps.d===driver)t.add(numv(ps.s,0,9)|0);}return t;}
-function freeSeat(r,driver){const n=seatList(!!r.isCar,r.ctype).length,t=takenSeats(driver);for(let i=0;i<n;i++)if(!t.has(i))return i;return -1;}
+function freeSeat(r,driver){const n=seatList(!!r.isCar,r.ctype,!!r.isJet).length,t=takenSeats(driver);for(let i=0;i<n;i++)if(!t.has(i))return i;return -1;}
 function passCandidate(){if(PASS||!WALK||!online||state!=='play'||!room)return null;let best=null,bd=1e9;
  for(const [peer,r] of RMT){if(r.first||r.crashed||r.parked||r.isJet)continue;const reach=r.isCar?TYPES[r.ctype].len/2+3.5:3.5,d=Math.hypot(r.x-B.x,r.s-B.s);
   if(d>reach||Math.abs(r.v-B.v)>7||freeSeat(r,peer)<0)continue;if(d<bd){bd=d;best={peer,r};}}return best;}
@@ -2550,6 +2584,7 @@ function getIn(c){const r=c.r,seat=freeSeat(r,c.peer);if(seat<0)return;const p=p
  document.body.classList.add('inpass');
  if(PASS.isCar)makePassCabin(r);pop((PASS.isCar?'In with ':'On the back with ')+PASS.name,'Press G to get out');}
 function leavePass(place){if(!PASS)return;const r=RMT.get(PASS.peer),was=PASS;dropPassCabin();PASS=null;document.body.classList.remove('inpass');
+ if(was.isJet){if(place)jetBailOut(r&&r.isJet?r:r,was);else{if(r&&r.J2){r.J2.ck.visible=false;r.J2.body.visible=true;r.J2.ck.userData.rear.visible=false;r.J2.ms.forEach(m=>m.visible=true);}if(CAR){if(PC)PC.g.visible=true;}else{bike.yaw.visible=true;riderVis(true);}PK=null;}return;}
  if(!place){if(CAR){if(PC)PC.g.visible=true;}else{bike.yaw.visible=true;riderVis(true);}PK=null;return;}
  const x0=r?r.x:B.x,s0=r?r.s:B.s,h0=r?r.psi:B.psi,hw=was.cT?was.cT.wid/2:0.4,side=(was.seat===0||was.seat===2)?1:-1;
  if(!PK)PK={x:B.x,s:B.s,psi:0};
@@ -2558,22 +2593,23 @@ function fitGear(){if(CAR){B.gear=0;for(let i=0;i<40;i++)carGears(0.05);return;}
  let g=0;while(g<NG-1&&B.v/R*GEARS[g]*9.549>REDLINE*0.82)g++;B.gear=g;B.rpm=Math.max(IDLE,Math.min(REDLINE,B.v/R*GEARS[g]*9.549));}
 function passToggle(){if(PASS)leavePass(true);else{const c=passCandidate();if(c)getIn(c);}}
 function passStep(dt){const r=RMT.get(PASS.peer);if(!r)return;
- B.x=r.x;B.s=r.s;B.psi=r.ipsi!==undefined?r.ipsi:r.psi;B.v=r.v;B.thr=0;B.brk=0;B.aLong=0;B.phi=0;B.p=0;B.psiDot=0;B.limiter=false;B.rpm+=(IDLE-B.rpm)*Math.min(1,dt*3);if(B.v>B.top)B.top=B.v;}
+ B.x=r.x;B.s=r.s;B.psi=r.ipsi!==undefined?r.ipsi:r.psi;B.v=r.v;B.thr=0;B.brk=0;B.aLong=0;B.phi=0;B.p=0;B.psiDot=0;B.limiter=false;B.rpm+=(IDLE-B.rpm)*Math.min(1,dt*3);if(B.v>B.top&&!PASS.isJet)B.top=B.v;}
 function passFrame(dt){
  if(PASS){const r=RMT.get(PASS.peer);
   if(!r){PASS.lost+=dt;if(PASS.lost>1.2){pop(PASS.name+' stopped riding','You hopped out');leavePass(true);}}
   else{PASS.lost=0;
-   if(r.crashed){PASS.crashT+=dt;if(PASS.crashT>1.2){pop(PASS.name+' crashed','You jumped clear');leavePass(true);}}else PASS.crashT=0;
+   if(r.crashed){PASS.crashT+=dt;if(PASS.crashT>(PASS.isJet?0.5:1.2)){if(!PASS.isJet)pop(PASS.name+' crashed','You jumped clear');leavePass(true);}}else PASS.crashT=0;
+   if(PASS&&PASS.isJet&&!r.isJet){pop(PASS.name+' left the jet','You bailed out');leavePass(true);}
    if(PASS&&passCab&&passCab.r!==r){dropPassCabin();if(PASS.isCar)makePassCabin(r);}
    if(PASS)for(const p of peersNow){const ps=p.presence.ps;// two people grabbed the same seat: the lower id keeps it
     if(p.presence.md==='pass'&&ps&&ps.d===PASS.peer&&(numv(ps.s,0,9)|0)===PASS.seat&&String(p.peer)<String(myPeer)){
-     const t=takenSeats(PASS.peer),n=seatList(PASS.isCar,PASS.ctype).length;let s2=-1;for(let i=0;i<n;i++)if(!t.has(i)){s2=i;break;}
+     const t=takenSeats(PASS.peer),n=seatList(PASS.isCar,PASS.ctype,PASS.isJet).length;let s2=-1;for(let i=0;i<n;i++)if(!t.has(i)){s2=i;break;}
      if(s2<0){pop('No seat left');leavePass(true);}else PASS.seat=s2;break;}}}}
- const mine=new Set();for(const p of peersNow){const ps=p.presence.ps;if(p.presence.md==='pass'&&ps&&ps.d===myPeer){mine.add(p.peer);if(!myPassengers.has(p.peer))pop(nameOf(p)+(CAR?' got in':' hopped on the back'));}}
+ const mine=new Set();for(const p of peersNow){const ps=p.presence.ps;if(p.presence.md==='pass'&&ps&&ps.d===myPeer){mine.add(p.peer);if(!myPassengers.has(p.peer))pop(nameOf(p)+(JET?' climbed into your back seat':CAR?' got in':' hopped on the back'));}}
  for(const k of myPassengers)if(!mine.has(k)){const p=peersNow.find(x=>x.peer===k);pop((p?nameOf(p):'Your passenger')+' got out');}
- myPassengers=mine;PCAND=passCandidate();figures();}
+ myPassengers=mine;PCAND=passCandidate();figures();if(!$('bikes').hidden)renderRideAl();}
 function renderPassUI(){const ui=$('passUI');let key='',txt='',btn='';
- if(PASS){key='in'+PASS.name;txt=(PASS.isCar?'Riding with ':'On the back with ')+PASS.name;btn='GET OUT';}
+ if(PASS){key='in'+PASS.name+PASS.isJet;txt=PASS.isJet?'In '+PASS.name+"'s jet"+(isTouch?'':' (G)'):(PASS.isCar?'Riding with ':'On the back with ')+PASS.name;btn=PASS.isJet?'BAIL OUT':'GET OUT';}
  else if(WALK&&!WALK.fly){const t=footTarget();
   if(t&&t.own){key='own'+CAR;txt=(CAR?'Your '+CARC.name:'Your '+SPEC.name)+(isTouch?'':' (G)');btn=CAR?'DRIVE':'RIDE';}
   else if(t&&t.c){const p=peersNow.find(x=>x.peer===t.c.peer),n=p?nameOf(p):'Rider';key='c'+n+t.c.r.isCar;txt=(t.c.r.isCar?'Ride in '+n+"'s car":'Hop on '+n+"'s bike")+(isTouch?'':' (G)');btn=t.c.r.isCar?'GET IN':'HOP ON';}
@@ -2608,8 +2644,8 @@ function killFig(f){if(f.g.parent)f.g.parent.remove(f.g);f.pm.dispose();}
 function clearFigs(){for(const f of FIG.values())killFig(f);FIG.clear();}
 function figures(){const want=new Map();
  const add=(pp,driver,seat,col)=>{let parent,isCar,type,seatArr;
-  if(driver===myPeer){if(PASS)return;isCar=CAR;type=CAR?CARC.type:null;parent=CAR?PC&&PC.roll:bike.sprung;seatArr=KIT.seat;}
-  else{const r=RMT.get(driver);if(!r)return;isCar=!!r.isCar;type=r.ctype;parent=isCar?r.pivot:r.sprung;seatArr=r.seat;}
+  if(driver===myPeer){if(PASS||JET)return;isCar=CAR;type=CAR?CARC.type:null;parent=CAR?PC&&PC.roll:bike.sprung;seatArr=KIT.seat;}
+  else{const r=RMT.get(driver);if(!r||r.isJet)return;isCar=!!r.isCar;type=r.ctype;parent=isCar?r.pivot:r.sprung;seatArr=r.seat;}
   if(!parent||(!isCar&&!seatArr))return;want.set(pp,{parent,pose:isCar?'seat':'pillion',pos:seatPos(isCar,type,seat,seatArr),col,me:pp===myPeer});};
  for(const p of peersNow){const ps=p.presence.ps;if(p.presence.md==='pass'&&ps)add(p.peer,ps.d,numv(ps.s,0,9)|0,/^#[0-9a-f]{6}$/i.test(p.presence.c)?p.presence.c:'#888888');}
  if(PASS)add(myPeer,PASS.peer,PASS.seat,vehColor());
@@ -2662,7 +2698,7 @@ function footTarget(){if(!WALK||WALK.fly)return null;let best=null,bd=1e9;
  if(PK){const d=Math.hypot(PK.x-WALK.x,PK.s-WALK.s);if(d<parkedReach()){best={own:true};bd=d;}}
  const c=passCandidate();if(c){const d=Math.hypot(c.r.x-WALK.x,c.r.s-WALK.s);if(d<bd)best={c};}return best;}
 function actionG(){if(state!=='play')return;if(JET){pop("Can't get out mid-air");return;}
- if(PASS){const r=RMT.get(PASS.peer);if(r&&!r.crashed&&r.v>5.6){pop('Wait until '+PASS.name+' slows down');return;}leavePass(true);return;}
+ if(PASS){const r=RMT.get(PASS.peer);if(r&&!r.crashed&&r.v>5.6&&!PASS.isJet){pop('Wait until '+PASS.name+' slows down');return;}leavePass(true);return;}
  if(WALK){const t=footTarget();if(!t)return;if(t.own)getOnOwn();else getIn(t.c);return;}
  getOff();}
 function walkStep(dt){const w=WALK;
@@ -2747,7 +2783,7 @@ function renderLB(){const lb=$('lb'),on=online&&state!=='menu';if(lb.hidden===on
  h.textContent=res?'Score attack results':SA&&!SA.done?(SA.left>120?'Score attack starts in '+Math.ceil(SA.left-120):'Score attack · '+fmtT(SA.left)):'Riders in this room'+(trafficOn?'':' · no traffic');lb.appendChild(h);
  let rows;if(res)rows=saRes.rows.map(r=>({n:r.n,v:r.v,me:r.me}));
  else{const live=SA&&!SA.done;rows=[{n:'You',v:Math.round(live?SA.pts:B.score),c:vehColor(),me:true}];
-  if(PASS&&rows[0])rows[0].d=(PASS.isCar?'in ':'on the back of ')+PASS.name+(PASS.isCar?"'s car":"'s bike");
+  if(PASS&&rows[0])rows[0].d=PASS.isJet?'in '+PASS.name+"'s jet":(PASS.isCar?'in ':'on the back of ')+PASS.name+(PASS.isCar?"'s car":"'s bike");
   if(WALK&&rows[0])rows[0].d='on foot';
   for(const p of peersNow){if(p.presence.md==='walk'){const sc=p.presence.sc;rows.push({n:nameOf(p),v:Array.isArray(sc)?numv(sc[0],0,1e9)|0:0,c:/^#[0-9a-f]{6}$/i.test(p.presence.c)?p.presence.c:'#fff',d:'on foot'});continue;}
    if(p.presence.md==='pass'){const ps=p.presence.ps,dp=ps&&(ps.d===myPeer?null:peersNow.find(x=>x.peer===ps.d)),sc=p.presence.sc;
@@ -2776,9 +2812,9 @@ function frame(now){
  requestAnimationFrame(frame);
  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
  if(!paused){T+=dt;const n=3;for(let i=0;i<n;i++)step(dt/n,T);}
- visuals(paused?0:dt);updateCamera(dt,T);
+ visuals(paused?0:dt);netStep(paused?0:dt);// remotes are posed before the camera reads them (no one-frame lag when riding along)
+ updateCamera(dt,T);
  if(state!=='menu')hud();
- netStep(paused?0:dt);
  audio();
  renderer.render(scene,camera);
 }
