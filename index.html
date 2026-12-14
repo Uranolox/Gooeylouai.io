@@ -254,7 +254,7 @@ a.card:hover .thumb.bb svg{transform:rotate(25deg) scale(1.08)}
   </a>
   <a class="card rv" href="#play" data-pick="ls">
    <div class="thumb ls"><span class="live">Play now</span><svg viewBox="-100 -100 200 200" aria-hidden="true"><path d="M-70 -20 Q0 -55 70 -20 L58 10 Q0 -10 -58 10Z" fill="#fff6ec"/><path d="M-40 -32 Q0 -52 40 -32 L32 -16 Q0 -30 -32 -16Z" fill="#9fe3ff"/><rect x="-22" y="8" width="44" height="80" rx="18" fill="#14070b"/><rect x="-36" y="12" width="72" height="14" rx="6" fill="#23143a"/><rect x="-28" y="15" width="14" height="8" rx="2" fill="#ff2e4a"/><rect x="14" y="15" width="14" height="8" rx="2" fill="#ff2e4a"/><rect x="-84" y="-22" width="34" height="8" rx="4" fill="#23143a"/><rect x="50" y="-22" width="34" height="8" rx="4" fill="#23143a"/></svg></div>
-   <div class="tx"><h3>Lane Splitter</h3><p>Ride a motorcycle, drive a car or fly a fighter jet over endless highway traffic, solo or with friends.</p><div class="tags"><span>3D</span><span>Racing</span><span>Multiplayer</span></div></div>
+   <div class="tx"><h3>Lane Splitter</h3><p>Ride, drive or fly a fighter jet down a winding highway. Outrun the police, drift, and tune the radio, solo or with friends.</p><div class="tags"><span>3D</span><span>Racing</span><span>Multiplayer</span></div></div>
   </a>
   <div class="card soon rv">
    <svg width="84" height="84" viewBox="0 0 100 100" aria-hidden="true"><g filter="url(#goo)"><circle class="gb" cx="50" cy="50" r="26" fill="#ffc93c"/><circle class="gb b4" cx="28" cy="36" r="14" fill="#ffc93c"/><circle class="gb b5" cx="70" cy="66" r="12" fill="#ffc93c"/></g></svg>
@@ -294,7 +294,7 @@ const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){e.
 document.querySelectorAll('.rv').forEach((el,i)=>{el.style.transitionDelay=(i%3)*90+'ms';io.observe(el);});
 const screen=document.getElementById('screen'),$=id=>document.getElementById(id);
 const GAMES={bb:{t:'Buzzer Beater',src:'games/buzzer-beater.html',sub:'3D first-person basketball. Shoot, dunk, take on bots or play friends online.',note:'Works on desktop and touch screens'},
- ls:{t:'Lane Splitter',src:'games/lane-splitter.html',sub:'Motorcycles, cars and fighter jets on an endless highway. Ride solo or with friends online.',note:'Keyboard or touch controls'}};
+ ls:{t:'Lane Splitter',src:'games/lane-splitter.html',sub:'Motorcycles, cars and fighter jets on a winding highway, with police chases, guns, drifting and radio. Ride solo or with friends online.',note:'Keyboard or touch controls'}};
 let cur='bb';
 function pick(g){if(!GAMES[g])return;const f=screen.querySelector('iframe');if(f&&g!==cur)f.remove();cur=g;const G=GAMES[g];
  screen.querySelectorAll('.poster').forEach(p=>p.hidden=screen.querySelector('iframe')?true:p.dataset.g!==g);
