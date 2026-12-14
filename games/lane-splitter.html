@@ -250,7 +250,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
   <p id="onStatus"></p>
   <div class="btns"><button class="go" id="bRideOn" disabled>Ride together</button><button class="ghost" id="onBack">Back</button></div>
   <ul id="onPeople"></ul>
-  <p class="note">Everyone in the room rides the same endless highway and sees each other's bikes. Whoever creates the room picks traffic on or off. Each rider has their own traffic, so you can't crash into each other. Start a 2-minute score attack for everyone from Settings while riding.</p>
+  <p class="note">Everyone in the room rides the same endless highway and sees each other's bikes. Whoever creates the room picks traffic on or off. Everyone sees the same traffic, run by the host's game. Riders pass through each other, so you can't crash into a friend. Start a 2-minute score attack for everyone from Settings while riding.</p>
 </div>
 
 <div id="over" class="sheet" hidden>
@@ -1095,12 +1095,13 @@ function makeCar(type){
  const T=TYPES[type];
  if(!GEO[type])GEO[type]=type==='van'?buildVan(T):type==='truck'?buildTruck(T):buildCar(T);
  const tail=cTailBase.clone();
- const mats=[colMats[Math.random()*colMats.length|0],cGlass,cDark,cRim,cTire,cHead,tail,cTrailer[Math.random()*cTrailer.length|0],cWhite];
+ const ci=Math.random()*colMats.length|0,ti=Math.random()*cTrailer.length|0;
+ const mats=[colMats[ci],cGlass,cDark,cRim,cTire,cHead,tail,cTrailer[ti],cWhite];
  const g=new THREE.Group(),m=new THREE.Mesh(GEO[type],mats);m.castShadow=true;g.add(m);
  const bl=[],br=[];
  [[-1,bl],[1,br]].forEach(([sd,arr])=>[-1,1].forEach(fz=>{const b=new THREE.Mesh(BOX,cAmber);b.scale.set(0.14,0.09,0.05);
   b.position.set(sd*(T.wid/2-0.1),fz<0?T.head[1]-0.05:T.tail[1]+0.12,fz<0?-T.len/2-0.03:T.len/2+0.03);b.visible=false;g.add(b);arr.push(b);}));
- return {g,type,T,tail,bl,br};
+ return {g,m,type,T,tail,bl,br,ci,ti};
 }
 
 function spawn(li,s){
@@ -1109,24 +1110,30 @@ function spawn(li,s){
  if(r<L.tr)type=Math.random()<0.7?'truck':'van';else type=['sedan','sedan','hatch','suv','suv','pickup','sedan','hatch'][Math.random()*8|0];
  const obj=(pool[type]&&pool[type].pop())||makeCar(type);
  let cruise=L.v[0]+Math.random()*(L.v[1]-L.v[0]);if(type==='truck')cruise=Math.min(cruise,26);
- const c=Object.assign(obj,{lane:li,x:L.x,s,dir:L.dir,cruise,vAbs:cruise,len:obj.T.len,wid:obj.T.wid,lcT:5+Math.random()*15,changeTo:-1,blink:0,blinkT:0,rel:Math.sign(s-B.s)||1,nm:false,braking:false});c.tail.emissiveIntensity=0.5;
+ const c=Object.assign(obj,{id:carSeq++,lane:li,x:L.x,s,dir:L.dir,cruise,vAbs:cruise,len:obj.T.len,wid:obj.T.wid,lcT:5+Math.random()*15,changeTo:-1,blink:0,blinkT:0,rel:Math.sign(s-B.s)||1,nm:false,braking:false});c.tail.emissiveIntensity=0.5;
  c.g.rotation.y=L.dir>0?0:Math.PI;c.g.position.set(c.x,0,-c.s);scene.add(c.g);cars.push(c);return c;
 }
-function despawn(c){scene.remove(c.g);(pool[c.type]||(pool[c.type]=[])).push(c);}
+let carSeq=1;
+function despawn(c){scene.remove(c.g);if(c.mid!==undefined){MIR.delete(c.mid);c.mid=undefined;}(pool[c.type]||(pool[c.type]=[])).push(c);}
 function laneRange(li){let mx=-Infinity,mn=Infinity;for(const c of cars)if(c.lane===li||c.changeTo===li){if(c.s>mx)mx=c.s;if(c.s<mn)mn=c.s;}return[mn,mx];}
 function freeAt(li,s,span){const x=LANES[li].x;for(const c of cars)if(Math.abs(c.x-x)<2.4&&Math.abs(c.s-s)<span+c.len/2)return false;return true;}
 const gapNext=LANES.map(()=>0);
 const rgap=()=>(28+Math.random()*120)/S.density;
 function initTraffic(){
  for(const c of cars)despawn(c);cars=[];
- if(!trafficOn)return;
+ if(!trafficOn||mirror)return;
  LANES.forEach((L,li)=>{let s=B.s+(li===3?70:25)+Math.random()*30;while(s<B.s+640){spawn(li,s);s+=rgap()+12;}gapNext[li]=rgap();});
 }
+/* Riders the traffic reacts to. Solo: just you. Room host: everyone riding in the room, so one shared road. */
+function trafficRiders(){const rs=[{s:B.s,x:B.x,v:state==='crashed'?0:B.v*Math.cos(B.psi),me:true}];
+ if(shareHost())for(const r of RMT.values())if(!r.first)rs.push({s:r.s,x:r.x,v:r.crashed?0:r.v*Math.cos(r.psi),r});
+ return rs;}
 function updateTraffic(dt,t){
+ const RS=trafficRiders();
  for(const c of cars){
   let gap=Infinity,leadV=c.cruise;
   for(const o of cars){if(o===c||o.dir!==c.dir||Math.abs(o.x-c.x)>2.3)continue;const d=(o.s-c.s)*c.dir;if(d<=0)continue;const gp=d-(o.len+c.len)/2;if(gp<gap){gap=gp;leadV=o.vAbs;}}
-  if(c.dir===1&&Math.abs(B.x-c.x)<1.7){const d=B.s-c.s;if(d>0){const gp=d-1-c.len/2;if(gp<gap){gap=gp;leadV=state==='crashed'?0:B.v*Math.cos(B.psi);}}}
+  if(c.dir===1)for(const q of RS){if(Math.abs(q.x-c.x)<1.7){const d=q.s-c.s;if(d>0){const gp=d-1-c.len/2;if(gp<gap){gap=gp;leadV=q.v;}}}}
   const safe=c.vAbs*1.15+7;
   let a=(c.cruise-c.vAbs)*0.35;
   if(gap<safe)a=Math.min(a,(leadV-c.vAbs)*0.9-(safe-gap)*0.6);
@@ -1139,7 +1146,7 @@ function updateTraffic(dt,t){
    if(c.changeTo<0&&c.lcT<=0){c.lcT=7+Math.random()*16;
     const opts=[c.lane-1,c.lane+1].filter(l=>l>=2&&l<=4),tl=opts[Math.random()*opts.length|0],tx=LANES[tl].x;
     let ok=true;for(const o of cars){if(o===c||o.dir!==1)continue;if(Math.abs(o.x-tx)<2.2&&o.s-c.s>-18&&o.s-c.s<26){ok=false;break;}}
-    if(ok&&Math.random()<0.55&&Math.abs(B.x-tx)<2&&B.s-c.s>-12&&B.s-c.s<14)ok=false; // sometimes they check the mirror...
+    if(ok&&Math.random()<0.55&&RS.some(q=>Math.abs(q.x-tx)<2&&q.s-c.s>-12&&q.s-c.s<14))ok=false; // sometimes they check the mirror...
     if(ok){c.changeTo=tl;c.blinkT=1.5;c.blink=Math.sign(tx-c.x);}
    }
    if(c.changeTo>=0){
@@ -1148,18 +1155,60 @@ function updateTraffic(dt,t){
      if(Math.abs(dx)<=st){c.x=tx;c.lane=c.changeTo;c.changeTo=-1;c.blink=0;}else c.x+=Math.sign(dx)*st;}
    }
   }
-  const on=c.blink!==0&&(t*2.6%1)<0.5;
-  c.bl.forEach(b=>b.visible=on&&c.blink<0);c.br.forEach(b=>b.visible=on&&c.blink>0);
-  c.g.position.set(c.x,0,-c.s);
-  c.g.rotation.y=(c.dir>0?0:Math.PI)-(c.changeTo>=0&&c.blinkT<=0?c.blink*0.045:0);
+  carLook(c,t);
  }
- for(let i=cars.length-1;i>=0;i--){const c=cars[i];const r=c.s-B.s;if(r<-170||r>780){despawn(c);cars.splice(i,1);}}
- const fwd=B.v*Math.cos(B.psi);
- if(trafficOn)LANES.forEach((L,li)=>{const [mn,mx]=laneRange(li);const ahead=B.s+640;
-  if(mx<ahead-gapNext[li]&&freeAt(li,ahead,14)){spawn(li,ahead+Math.random()*30);gapNext[li]=rgap();}
-  if(L.dir===1&&fwd<L.v[1]-2&&(mn===Infinity||mn>B.s-150+gapNext[li]*0.8)&&freeAt(li,B.s-160,14)&&Math.random()<dt*0.8)spawn(li,B.s-160);
- });
+ for(let i=cars.length-1;i>=0;i--){const c=cars[i];if(RS.every(q=>{const r=c.s-q.s;return r<-170||r>780;})){despawn(c);cars.splice(i,1);}}
+ if(!trafficOn)return;
+ for(const q of RS){
+  // a rider who just showed up somewhere empty gets a full road straight away
+  if(q.r){if(q.r.fillS===undefined||Math.abs(q.s-q.r.fillS)>500){q.r.fillS=q.s;if(cars.filter(c=>c.s>q.s-100&&c.s<q.s+700).length<6)fillRoad(q.s);}else q.r.fillS=q.s;}
+  LANES.forEach((L,li)=>{let mx=-Infinity,mn=Infinity;for(const c of cars)if((c.lane===li||c.changeTo===li)&&c.s>q.s-170&&c.s<q.s+780){if(c.s>mx)mx=c.s;if(c.s<mn)mn=c.s;}
+   const ahead=q.s+640;
+   if(mx<ahead-gapNext[li]&&freeAt(li,ahead,14)){spawn(li,ahead+Math.random()*30);gapNext[li]=rgap();}
+   if(L.dir===1&&q.v<L.v[1]-2&&(mn===Infinity||mn>q.s-150+gapNext[li]*0.8)&&freeAt(li,q.s-160,14)&&Math.random()<dt*0.8)spawn(li,q.s-160);
+  });
+ }
 }
+function fillRoad(s0){LANES.forEach((L,li)=>{let s=s0+(li===3?70:25)+Math.random()*30;while(s<s0+640){if(freeAt(li,s,16))spawn(li,s);s+=rgap()+12;}});}
+function carLook(c,t){
+ const on=c.blink!==0&&(t*2.6%1)<0.5;
+ c.bl.forEach(b=>b.visible=on&&c.blink<0);c.br.forEach(b=>b.visible=on&&c.blink>0);
+ c.g.position.set(c.x,0,-c.s);
+ c.g.rotation.y=(c.dir>0?0:Math.PI)-(c.changeTo>=0&&c.blinkT<=0?c.blink*0.045:0);
+}
+/* ---------- shared traffic (online) ----------
+   The room host runs the traffic for everybody and sends it out ~15 times a second.
+   Everyone else shows those same cars, gliding between updates. */
+const TYPEK=Object.keys(TYPES),MIR=new Map();let mirror=false,mirPres=null,mirAt=0;
+function shareHost(){return iHost&&netConn&&online&&state!=='menu'&&trafficOn&&peersNow.some(p=>p.presence.md==='ride');}
+function packTraffic(){const out=[];for(const c of cars){if(out.length>=6*420)break;
+  const f=(c.dir>0?1:0)|(c.braking?2:0)|((c.blink+1)<<2)|((c.changeTo>=0&&c.blinkT<=0?1:0)<<4)|(c.lane<<5)|((c.changeTo+1)<<8);
+  out.push(c.id,TYPEK.indexOf(c.type)*1000+c.ci*10+c.ti,Math.round(c.x*100),Math.round(c.s*10),Math.round(c.vAbs*10),f);}
+ return out;}
+function hostPeer(){return peersNow.find(p=>p.presence.rh&&typeof p.presence.rh==='object');}
+function setMirror(on){if(on===mirror)return;mirror=on;for(const c of cars)despawn(c);cars=[];MIR.clear();mirPres=null;if(!on)initTraffic();}
+function syncMirror(){const hp=hostPeer();
+ const want=!iHost&&online&&state!=='menu'&&trafficOn&&!!hp&&hp.presence.md==='ride'&&Array.isArray(hp.presence.tf)&&Date.now()-(hp.updatedAt||0)<3000;
+ setMirror(want);if(!want||hp.presence===mirPres)return;mirPres=hp.presence;mirAt=performance.now();
+ const a=hp.presence.tf,seen=new Set();
+ for(let i=0;i+5<a.length&&i<6*420;i+=6){
+  const id=numv(a[i],0,1e12),k=numv(a[i+1],0,99999),ty=TYPEK[(k/1000)|0];if(!ty)continue;
+  const ci=Math.min(colMats.length-1,((k%1000)/10)|0),ti=Math.min(cTrailer.length-1,k%10),f=numv(a[i+5],0,4095)|0;
+  const x=numv(a[i+2],-2000,2000)/100,sv=numv(a[i+3],-1e10,1e10)/10,v=numv(a[i+4],0,2000)/10;
+  let c=MIR.get(id);
+  if(c&&c.type!==ty){removeCar(c);c=null;}
+  if(!c){const obj=(pool[ty]&&pool[ty].pop())||makeCar(ty);
+   if(obj.ci!==ci){obj.m.material[0]=colMats[ci];obj.ci=ci;}if(obj.ti!==ti){obj.m.material[7]=cTrailer[ti];obj.ti=ti;}
+   c=Object.assign(obj,{mid:id,x,s:sv,tx:x,ts:sv,len:obj.T.len,wid:obj.T.wid,cruise:v,vAbs:v,rel:Math.sign(sv-B.s)||1,nm:false,braking:false,lcT:0,blinkT:0});
+   c.tail.emissiveIntensity=0.5;scene.add(c.g);cars.push(c);MIR.set(id,c);}
+  c.tx=x;c.ts=sv;c.vAbs=v;c.dir=f&1?1:-1;c.lane=(f>>5)&7;c.changeTo=((f>>8)&7)-1;c.blink=((f>>2)&3)-1;c.blinkT=(f>>4)&1?0:1;
+  const br=!!(f&2);if(br!==c.braking){c.braking=br;c.tail.emissiveIntensity=br?3.2:0.5;}
+  seen.add(id);}
+ for(const [id,c] of [...MIR])if(!seen.has(id))removeCar(c);}
+function removeCar(c){const i=cars.indexOf(c);if(i>=0)cars.splice(i,1);despawn(c);}
+function mirrorTraffic(dt,t){const age=Math.min(0.2,(performance.now()-mirAt)/1000+0.04);
+ for(const c of cars){const es=c.ts+c.dir*c.vAbs*age;c.s+=c.dir*c.vAbs*dt;c.s+=(es-c.s)*Math.min(1,dt*5);if(Math.abs(es-c.s)>25)c.s=es;
+  const dx=c.tx-c.x;c.x+=Math.abs(dx)>4?dx:dx*Math.min(1,dt*8);carLook(c,t);}}
 
 /* ---------- bike physics ---------- */
 let B;
@@ -1346,7 +1395,7 @@ function step(dt,t){
  } else {
   B.rpm=IDLE+Math.max(0,Math.sin(t*0.9))*600*(Math.sin(t*3.1)>0.7?1:0);B.limiter=false;
  }
- updateTraffic(dt,t);
+ if(mirror)mirrorTraffic(dt,t);else updateTraffic(dt,t);
 }
 const spdTxt=v=>S.units==='kmh'?Math.round(v*KMH)+' km/h':Math.round(v*MPH)+' mph';
 
@@ -1741,15 +1790,15 @@ function syncTraffic(){if(!iHost){const h=hostTraffic();if(h!==null&&h!==roomTra
 function renderTraffic(){const seg=$('trSeg'),inRoom=!!netConn,show=!inRoom||iHost;seg.hidden=!show;
  seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===roomTraffic));
  $('trInfo').textContent=!inRoom?'You pick this when you create a room. Joining someone else\'s room uses their choice.':iHost?'You host this room: everyone rides with your choice.':`This room has ${roomTraffic?'traffic on':'no traffic'}, set by its host.`;}
-function netStep(dt){if(!room)return;const riding=online&&state!=='menu';syncTraffic();
+function netStep(dt){if(!room){if(mirror)setMirror(false);return;}const riding=online&&state!=='menu';syncTraffic();syncMirror();
  if(riding){const seen=new Set();
   for(const p of peersNow){if(p.presence.md!=='ride')continue;seen.add(p.peer);const r=getRemote(p);if(p.presence!==r.pres){r.pres=p.presence;ingest(r,p);}animRemote(r,dt);}
   for(const k of [...RMT.keys()])if(!seen.has(k))dropRemote(k);adoptSA();saStep(dt);}
  else if(RMT.size)clearRemotes();
  sendT-=dt;if(sendT<=0){sendT=riding?1/15:0.4;const P={md:riding?'ride':menuView==='online'&&state==='menu'?'lobby':'menu',n:myName||null,c:bikeColor(SPEC),b:SPEC.id,rh:iHost&&netConn?{tr:roomTraffic?1:0}:null};
   if(riding){const r=v=>Math.round(v);P.q=[r(B.x*100),r(B.s*10),r(B.psi*1000),r(B.phi*1000),r(B.p*1000),r(B.v*100),r((B.barVis||0)*1000),state==='crashed'?1:0];
-   P.sc=[r(B.score),r(B.top*KMH),r((B.s-B.startS)/10)];P.ss=SA?[SA.id,r(SA.pts)]:null;P.sa=SA&&SA.host===myPeer&&SA.left>-8?{id:SA.id,l:Math.round(SA.left*10)/10}:null;}
-  else{P.q=null;P.sc=null;P.ss=null;P.sa=null;}
+   P.sc=[r(B.score),r(B.top*KMH),r((B.s-B.startS)/10)];P.ss=SA?[SA.id,r(SA.pts)]:null;P.sa=SA&&SA.host===myPeer&&SA.left>-8?{id:SA.id,l:Math.round(SA.left*10)/10}:null;P.tf=shareHost()?packTraffic():null;}
+  else{P.q=null;P.sc=null;P.ss=null;P.sa=null;P.tf=null;}
   setP(P);}
  lbT-=dt;if(lbT<=0){lbT=.25;renderLB();}}
 function renderLB(){const lb=$('lb'),on=online&&state!=='menu';if(lb.hidden===on)lb.hidden=!on;if(!on)return;lb.textContent='';
