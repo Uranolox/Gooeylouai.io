@@ -60,8 +60,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 #touch{position:absolute;inset:auto 0 0 0;height:0;pointer-events:none}
 .tb{position:absolute;pointer-events:auto;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:18px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:none}
 .tb.on{background:rgba(255,74,46,.7)}
+.tb.wide{border-radius:20px;letter-spacing:.06em}
+.touch #wbox{left:210px;top:auto;bottom:36px;height:160px}
 @media (max-width:760px){#dash{width:190px;padding:6px 8px 8px}#spd{top:50px}#spd b{font-size:48px}#gear{top:132px;width:36px;height:36px;font-size:24px}#leanbox{display:none}#wbox{left:16px;bottom:auto;top:150px}#score{min-width:0;padding:8px 12px}#score b{font-size:28px}}
-.touch #dash{bottom:auto;top:76px}.touch #leanbox{display:none}.touch #wbox{left:16px;top:180px;bottom:auto}
+.touch #dash{bottom:auto;top:76px}.touch #leanbox{display:none}
 </style>
 <div id="hud" hidden>
   <div id="score" class="panel"><b class="num" id="sc">0</b>
@@ -70,7 +72,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
     <div class="row"><span>Longest wheelie</span><span class="num" id="lw">0.0 s</span></div>
     <div id="mult"></div>
   </div>
-  <div id="tools"><button class="panel" id="bCam">Camera</button><button class="panel" id="bSet">Settings</button></div>
+  <div id="tools"><button class="panel" id="bBike">Bike</button><button class="panel" id="bCam">Camera</button><button class="panel" id="bSet">Settings</button></div>
   <div id="pop"></div>
   <div id="lb" class="panel" hidden></div>
   <div id="dash" class="panel">
@@ -106,8 +108,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
     <button class="tb" id="tR" style="left:112px;bottom:28px;width:84px;height:84px">RIGHT</button>
     <button class="tb" id="tB" style="right:120px;bottom:24px;width:76px;height:76px">BRAKE</button>
     <button class="tb" id="tG" style="right:18px;bottom:24px;width:92px;height:92px">GAS</button>
-    <button class="tb" id="tW" style="right:40px;bottom:132px;width:72px;height:72px">WHEELIE</button>
-    <button class="tb" id="tN" style="right:124px;bottom:116px;width:68px;height:68px">BURN</button>
+    <button class="tb wide" id="tW" style="left:18px;bottom:122px;width:178px;height:58px">WHEELIE</button>
+    <button class="tb" id="tN" style="right:40px;bottom:132px;width:72px;height:72px">BURN</button>
   </div>
 </div>
 
@@ -151,6 +153,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
     <span><kbd>X</kbd></span><span>Look over your shoulder</span>
     <span>Drag mouse</span><span>Look around</span>
     <span><kbd>C</kbd></span><span>Switch camera (first person, chase, far)</span>
+    <span><kbd>B</kbd></span><span>Change bike mid-ride</span>
     <span><kbd>[</kbd><kbd>]</kbd></span><span>Field of view down and up</span>
     <span><kbd>Esc</kbd></span><span>Pause and settings</span>
   </div></details>
@@ -244,6 +247,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 </div>
 
 <style>
+#bikes{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px 24px}
+#bikes h2{font-size:34px}
+.bkNote{margin:4px 0 12px;color:#3c3f44;font-size:15px}
+.bkl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.bkl button{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;border-radius:12px;border:2px solid #e2ddd2;background:#fff;color:var(--cink);text-align:left;font:inherit;cursor:pointer}
+.bkl button.on{border-color:var(--red);background:#fff4f1}
+.bkl button i{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
+.bkl b{display:block;font-weight:700}.bkl small{display:block;font-size:13px;opacity:.7}
+@media(max-width:520px){.bkl{grid-template-columns:1fr}}
 #settings{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 32px));padding:24px}
 #settings h2{font-size:36px;margin-bottom:6px}
 .set{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;align-items:center;padding:12px 0;border-bottom:1px solid #e0dacd}
@@ -260,6 +272,12 @@ input[type=range]{flex:1;accent-color:var(--red);height:44px}
 .hint{grid-column:2;font-size:13px;color:var(--mute);margin-top:-4px}
 @media(max-width:520px){.set{grid-template-columns:1fr}.hint{grid-column:1}}
 </style>
+<div id="bikes" class="sheet" hidden role="dialog" aria-label="Change bike">
+  <h2>Change bike</h2>
+  <p class="bkNote" id="bkNote"></p>
+  <div class="bkl" id="bkl"></div>
+  <div class="btns"><button class="go" id="bkClose">Back to riding</button></div>
+</div>
 <div id="settings" class="sheet" hidden role="dialog" aria-label="Settings">
   <h2>Settings</h2>
   <div class="set"><label for="fov">Field of view</label><div class="rng"><input type="range" id="fov" min="40" max="120" step="1"><output id="fovO" class="num"></output></div><div class="hint">Wider feels faster. Keys [ and ] also change it while riding.</div></div>
@@ -1172,7 +1190,7 @@ function showOver(){
  $('over').hidden=false;
 }
 function clearFx(){flames.clear();sparks.clear();smoke.clear();glow.clear();fumes.clear();}
-function restart(){rag.on=false;$('over').hidden=true;resetBike();B.s=online?netSpawnS():0;B.startS=B.s;treeBase=postBase=null;initTraffic();clearFx();state='play';paused=false;$('settings').hidden=true;}
+function restart(){rag.on=false;$('over').hidden=true;$('bikes').hidden=true;if(pendBike&&pendBike!==SPEC.id)buildBike(SPECS[pendBike]);pendBike=null;resetBike();B.s=online?netSpawnS():0;B.startS=B.s;treeBase=postBase=null;initTraffic();clearFx();state='play';paused=false;$('settings').hidden=true;}
 
 function step(dt,t){
  if(state==='play'){
@@ -1507,6 +1525,8 @@ addEventListener('keydown',e=>{
  if(KM[e.code]||e.ctrlKey&&state==='play'){if(KM[e.code])keys[KM[e.code]]=true;e.preventDefault();}
  if(KM[e.code]==='wheelie'&&!e.repeat)popReq=true;
  if(e.repeat)return;
+ if((e.code==='Escape'||e.code==='KeyP')&&!$('bikes').hidden){toggleBikes(false);return;}
+ else if(e.code==='KeyB'&&state!=='menu'){toggleBikes();return;}
  if(e.code==='Escape'||e.code==='KeyP'){if(state==='menu'){if(menuView==='garage'||menuView==='online')showMain();return;}toggleSettings();}
  else if(e.code==='Enter'&&state==='menu')startGame();
  else if(e.code==='KeyR'&&state!=='menu')restart();
@@ -1533,9 +1553,25 @@ if(isTouch){$('touch').hidden=false;document.body.classList.add('touch');}
 /* ---------- UI: menus, garage, settings ---------- */
 const CAMS=['helmet','chase','far'],CAMN={chase:'Chase cam',far:'Far cam',helmet:'First person'};
 function cycleCam(){S.cam=CAMS[(CAMS.indexOf(S.cam)+1)%3];camMode=S.cam;syncUI();saveS();if(state!=='menu')pop(CAMN[S.cam]);}
+let pendBike=null;
+function renderBikes(){const u=S.units==='kmh';$('bkl').innerHTML=BIKES.map(b=>`<button class="${b.id===SPEC.id?'on':''}" data-id="${b.id}"><i style="background:${bikeColor(b)}"></i><span><b>${b.name}</b><small>${b.cc}cc · ${spdU(b.vtop)}</small></span></button>`).join('');
+ $('bkNote').textContent=online?'Switch any time. You keep your spot, speed and score, and everyone in the room sees your new bike.':'Switch any time. You keep your spot, speed and score.';}
+function toggleBikes(force){if(state==='menu')return;const open=force===true?true:force===false?false:$('bikes').hidden;
+ if(open)$('settings').hidden=true;$('bikes').hidden=!open;if(open)renderBikes();
+ if(state==='play')paused=open&&!online;}
+function swapBike(id){if(!SPECS[id])return;S.bike=id;saveS();
+ if(state!=='play'||rag.on){pendBike=id;renderBikes();pop(SPECS[id].name+' next run');return;}
+ if(id===SPEC.id)return;
+ const k={s:B.s,x:B.x,v:B.v,psi:B.psi,score:B.score,dist:B.dist,near:B.near,bestW:B.bestW,top:B.top,startS:B.startS,maxLean:B.maxLean,steer:B.steer,gear:B.gear};
+ buildBike(SPECS[id]);resetBike();Object.assign(B,k);
+ B.v=Math.min(B.v,SPEC.vtop/KMH*0.92);B.gear=Math.max(0,Math.min(B.gear,NG-1));B.psi=0;B.steer=0;
+ {let g=0;while(g<NG-1&&B.v/R*GEARS[g]*9.549>REDLINE*0.82)g++;if(S.trans==='auto'||B.v/R*GEARS[B.gear]*9.549>REDLINE)B.gear=g;B.rpm=Math.max(IDLE,Math.min(REDLINE,B.v/R*GEARS[B.gear]*9.549));}
+ renderBikes();renderSwatches();pop(SPEC.name);}
+$('bBike').onclick=()=>toggleBikes();$('bkClose').onclick=()=>toggleBikes(false);
+$('bkl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)swapBike(b.dataset.id);});
 function toggleSettings(force){
  const open=force===true?true:force===false?false:$('settings').hidden;
- $('settings').hidden=!open;
+ $('settings').hidden=!open;if(open)$('bikes').hidden=true;
  if(state==='play')paused=open&&!online;
  $('setLive').hidden=!(online&&state!=='menu');$('bAttack').hidden=!(online&&state!=='menu'&&room&&!saLive());$('bTraffic').hidden=!(online&&state!=='menu'&&iHost&&netConn);$('bTraffic').textContent=roomTraffic?'Turn traffic off for everyone':'Turn traffic on for everyone';
 }
@@ -1571,7 +1607,7 @@ function menuBike(){$('cbName').textContent=SPEC.name;$('cbInfo').textContent=`$
  const u=S.units==='kmh'?KMH:MPH;$('bestline').textContent=best.score>0?`Your best: ${best.score.toLocaleString()} points · ${Math.round(best.top*u)} ${S.units==='kmh'?'km/h':'mph'} top speed`:'';}
 function showMain(){menuView='main';$('online').hidden=true;$('garage').hidden=true;$('menu').hidden=false;menuBike();}
 function showGarage(){menuView='garage';$('online').hidden=true;$('menu').hidden=true;$('garage').hidden=false;renderGarage();}
-function goMenu(view){online=false;SA=null;saRes=null;clearRemotes();rag.on=false;state='menu';paused=false;$('over').hidden=true;$('settings').hidden=true;$('hud').hidden=true;resetBike();B.s=0;B.startS=0;treeBase=postBase=null;initTraffic();clearFx();view==='garage'?showGarage():showMain();}
+function goMenu(view){$('bikes').hidden=true;online=false;SA=null;saRes=null;clearRemotes();rag.on=false;state='menu';paused=false;$('over').hidden=true;$('settings').hidden=true;$('hud').hidden=true;resetBike();B.s=0;B.startS=0;treeBase=postBase=null;initTraffic();clearFx();view==='garage'?showGarage():showMain();}
 function startGame(){initAudio();$('online').hidden=true;$('menu').hidden=true;$('garage').hidden=true;$('settings').hidden=true;$('hud').hidden=false;camera.clearViewOffset();menuView='main';restart();}
 $('start').onclick=()=>{online=false;startGame();};$('gRide').onclick=()=>{online=false;startGame();};$('again').onclick=()=>{initAudio();restart();};
 $('mGar').onclick=showGarage;$('gBack').onclick=showMain;$('oGar').onclick=()=>goMenu('garage');$('toMenu').onclick=()=>goMenu('main');
