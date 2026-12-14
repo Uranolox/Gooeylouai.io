@@ -272,6 +272,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 @media(max-width:520px){.bkl{grid-template-columns:1fr}}
 #settings{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,calc(100% - 32px));padding:24px}
 #settings h2{font-size:36px;margin-bottom:6px}
+.tune{background:#ebe6db;border-radius:14px;padding:10px 14px 4px;margin:6px 0 8px}
+.tuneH{display:flex;justify-content:space-between;align-items:center;gap:10px}.tuneH b{font-size:18px}
+.ghost.sm{min-height:36px;padding:0 14px;font-size:14px}
+.tune .set{border-bottom-color:#d9d2c4}
+.tune .tv{display:block;font-size:13px;font-weight:500;color:#5b5e63}
 .set{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 14px;align-items:center;padding:12px 0;border-bottom:1px solid #e0dacd}
 .set label,.set .lbl{font-weight:600}
 .set output{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:20px;margin-left:8px}
@@ -294,6 +299,13 @@ input[type=range]{flex:1;accent-color:var(--red);height:44px}
 </div>
 <div id="settings" class="sheet" hidden role="dialog" aria-label="Settings">
   <h2>Settings</h2>
+  <div class="tune">
+   <div class="tuneH"><b>Bike tuning</b><button class="ghost sm" id="tReset" type="button">Reset</button></div>
+   <div class="set"><label for="tTop">Top speed<small id="tTopV" class="tv"></small></label><div class="rng"><input type="range" id="tTop" min="0.5" max="2" step="0.05"><output id="tTopO" class="num"></output></div></div>
+   <div class="set"><label for="tAcc">Acceleration</label><div class="rng"><input type="range" id="tAcc" min="0.5" max="3" step="0.1"><output id="tAccO" class="num"></output></div></div>
+   <div class="set"><label for="tBrk">Braking</label><div class="rng"><input type="range" id="tBrk" min="0.5" max="3" step="0.1"><output id="tBrkO" class="num"></output></div></div>
+   <div class="set" style="border:0"><label for="tSw">Swerve speed</label><div class="rng"><input type="range" id="tSw" min="0.5" max="2" step="0.1"><output id="tSwO" class="num"></output></div><div class="hint">How fast the bike flicks side to side when you weave. Works the same at any speed.</div></div>
+  </div>
   <div class="set"><label for="fov">Field of view</label><div class="rng"><input type="range" id="fov" min="40" max="120" step="1"><output id="fovO" class="num"></output></div><div class="hint">Wider feels faster. Keys [ and ] also change it while riding.</div></div>
   <div class="set"><span class="lbl">Speed FOV boost</span><div class="seg" data-k="speedFov"><button data-v="true">On</button><button data-v="false">Off</button></div><div class="hint">Widens the view a little as you go faster.</div></div>
   <div class="set"><span class="lbl">Camera</span><div class="seg" data-k="cam"><button data-v="helmet">First person</button><button data-v="chase">Chase</button><button data-v="far">Far</button></div></div>
@@ -384,7 +396,7 @@ if(typeof THREE==='undefined'){ $('err').hidden=false; $('menu').hidden=true; th
 
 /* ---------- settings / storage ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('moto.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('moto.'+k,JSON.stringify(v))}catch(e){}}};
-const DEF={fov:78,speedFov:true,cam:'chase',units:'kmh',trans:'auto',assist:true,abs:true,density:1,volume:0.7,shadows:true,color:'#d7262e',bike:'s1000',colors:{},camTilt:true};
+const DEF={fov:78,speedFov:true,cam:'chase',units:'kmh',trans:'auto',assist:true,abs:true,density:1,volume:0.7,shadows:true,color:'#d7262e',bike:'s1000',colors:{},camTilt:true,topK:1,accK:1,brkK:1,swerve:1};
 const S=Object.assign({},DEF,store.get('settings',{}));
 if(!S.fp2){S.cam='helmet';S.fp2=true;store.set('settings',S);}
 if(!S.colors||typeof S.colors!=='object')S.colors={};if(!S.g3){if(S.color&&S.color!=='#d7262e')S.colors.s1000=S.color;S.g3=true;}
@@ -619,7 +631,8 @@ function tailContact(geo){const a=geo.attributes.position.array,P=[];
  return{p:1.64,pt:[0,R+0.6,WB/2+0.3]};}
 let SPEC,R=0.31,RF=0.31,WB=1.42,KIT,GEARS,NG,IDLE,REDLINE,MASS,MAXLEAN,MU,TPK,VMAX,CDA,WK,TACH,CAP;
 const torque=r=>TPK*shapeT(r,REDLINE);
-function applySpec(sp){const ph=physOf(sp);
+function tunedSpec(sp){const k=+S.topK||1;return k===1?sp:Object.assign({},sp,{vtop:sp.vtop*k});}
+function applySpec(sp){const ph=physOf(tunedSpec(sp));
  GEARS=ph.gears;NG=GEARS.length;IDLE=sp.idle;REDLINE=sp.redline;MASS=ph.mass;MAXLEAN=sp.lean*Math.PI/180;MU=sp.mu*9.81;TPK=ph.tpk;VMAX=ph.vtop;CDA=sp.cda;WK=sp.wk;CAP=ph.cap;
  TACH=Math.ceil((REDLINE+500)/2000)*2000;}
 
@@ -1271,7 +1284,7 @@ function step(dt,t){
  if(state==='play'){
   const tIn=(keys.thr?1:0),bIn=(keys.brk?1:0),sIn=(keys.right?1:0)-(keys.left?1:0);
   B.prevThr=B.thr;
-  B.thr+=clamp(tIn-B.thr,-7*dt,3.2*dt);B.brk+=clamp(bIn-B.brk,-8*dt,5*dt);B.steer+=(sIn-B.steer)*Math.min(1,dt*9);
+  B.thr+=clamp(tIn-B.thr,-7*dt,3.2*dt);B.brk+=clamp(bIn-B.brk,-8*dt,5*dt);B.steer+=(sIn-B.steer)*Math.min(1,dt*16);
   const v=B.v,red=REDLINE;
   // burnout: front brake on, rear wheel spinning
   const wasBurn=B.burn;B.burn=!!keys.burn&&B.p<0.35;
@@ -1301,17 +1314,20 @@ function step(dt,t){
   if(B.prevThr>0.55&&B.thr<0.3&&B.rpm>red*0.6&&B.pops<=0){B.pops=0.35+Math.random()*0.4;}
   B.pops=Math.max(0,B.pops-dt);
   let aDrive=(B.burn||B.limiter||B.shiftCut>0)?0:B.thr*torque(B.rpm)*GEARS[B.gear]/R*0.9/MASS;
-  aDrive=Math.min(aDrive,CAP);
+  const kA=+S.accK||1,kB=+S.brkK||1;aDrive=Math.min(aDrive*kA,CAP*Math.max(1,kA));
   const drag=(0.6*CDA*v*v+0.015*MASS*9.81)/MASS;
   const engBrake=v>0.5&&!B.burn?(1-B.thr)*(B.rpm/red)*1.5:0;
-  const aBrake=B.burn?(v>0.05?3.2:0):B.brk*(B.p>0.06?3.5:10.8);
+  const aBrake=B.burn?(v>0.05?3.2:0):B.brk*(B.p>0.06?3.5:10.8)*kB;
   let along=aDrive-drag-engBrake-aBrake;
   const off=B.x>12||B.x<-8.5;
   if(off){along-=SPEC.kind==='dirt'?0.3+v*0.008:2.2+v*0.04;B.shake=Math.max(B.shake,SPEC.kind==='dirt'?0.25:0.5);}
   // grip circle
   const alat=v>2?9.81*Math.abs(Math.tan(B.phi)):0;
-  if(S.abs&&!B.burn){const lim=MU*0.97;if(Math.hypot(alat,along)>lim){const al=Math.sqrt(Math.max(0,lim*lim-alat*alat));along=clamp(along,-Math.max(al,1.5),Math.max(al,0.4));}}
-  B.slip=B.burn?Math.min(1.2,0.6+B.thr*0.6):Math.hypot(alat,along)/MU;
+  // tuned acceleration/braking get extra grip to match, so the sliders don't just make you crash
+  const kL=along>0?Math.max(1,kA):Math.max(1,kB);let an=along/kL;
+  if(S.abs&&!B.burn){const lim=MU*0.97;if(Math.hypot(alat,an)>lim){const al=Math.sqrt(Math.max(0,lim*lim-alat*alat));an=clamp(an,-Math.max(al,1.5),Math.max(al,0.4));}}
+  along=an*kL;
+  B.slip=B.burn?Math.min(1.2,0.6+B.thr*0.6):Math.hypot(alat,an)/MU;
   if(!B.burn&&B.slip>1){B.slipT+=dt;if(B.slipT>0.28)crash(along<0?'Lowside. Too much brake while leaned over, the front tucked.':'Highside. Too much throttle mid-corner, the rear let go.',along<0?'low':'high');}
   else B.slipT=Math.max(0,B.slipT-dt*2);
   B.aLong=along;B.v=Math.max(0,v+along*dt);
@@ -1329,7 +1345,7 @@ function step(dt,t){
    if(B.rc>su.rt){B.rc=su.rt;if(B.rv>1)B.shake=Math.max(B.shake,0.9);B.rv=0;}if(B.rc<-0.03){B.rc=-0.03;B.rv=Math.max(0,B.rv);}}
   if(B.v<0.15&&B.thr<0.02)B.v=0;
   // wheelie: hold Ctrl to lean back as far as you dare; throttle holds it up
-  const aNet=Math.max(0,aDrive-drag),lift=aNet*WK;
+  const aNet=Math.max(0,aDrive/kA-drag),lift=aNet*WK;
   if(popReq&&!B.burn&&B.v>0.5&&!B.wMode){B.wMode=true;B.wUp=false;B.wAge=0;B.wt=Math.max(B.wt,0.5);}
   popReq=false;
   if(B.wMode){B.wAge+=dt;
@@ -1357,15 +1373,15 @@ function step(dt,t){
   if(B.wheelieT>B.bestW)B.bestW=B.wheelieT;
   // lean & steering
   const vv=B.v;
-  let cap=MAXLEAN*clamp((vv-1.2)/11,0,1);const onRear=clamp((B.p-0.12)/0.2,0,1);if(onRear>0)cap=cap*(1-onRear)+Math.min(cap,0.52*(1-0.25*clamp((B.p-0.3)/1.1,0,1)))*onRear;
+  let cap=MAXLEAN*clamp((vv-1)/6,0,1);const onRear=clamp((B.p-0.12)/0.2,0,1);if(onRear>0)cap=cap*(1-onRear)+Math.min(cap,0.52*(1-0.25*clamp((B.p-0.3)/1.1,0,1)))*onRear;
   let target;
   if(Math.abs(B.steer)>0.03||!S.assist){target=B.steer*cap;if(S.assist&&B.psi*B.steer>0&&Math.abs(B.psi)>0.5)target*=0.25;}
   else target=clamp(Math.atan(-B.psi*1.9*vv/9.81),-cap*0.7,cap*0.7);
-  const rate=2.6/(1+vv/38)*(SPEC.kind==='dirt'?1.25:1)*(MASS>320?0.85:1)*(1-0.12*onRear);
-  B.phi+=clamp((target-B.phi)*6,-rate,rate)*dt;
+  const sw=+S.swerve||1,rate=5.6*sw*(SPEC.kind==='dirt'?1.12:1)*(MASS>320?0.9:1)*(1-0.12*onRear);
+  B.phi+=clamp((target-B.phi)*11*sw,-rate,rate)*dt;
   let psiDot=vv>0.5?9.81*Math.tan(B.phi)/Math.max(vv,3):0;
   if(vv<7)psiDot+=B.steer*0.7*Math.min(1,vv/2)*(1-vv/7);
-  psiDot*=1+0.2*onRear;// leaned over on the back wheel it carves round
+  psiDot*=(1+0.2*onRear)*1.55*Math.sqrt(Math.max(1,sw));// arcade: weave quicker than real physics allows// leaned over on the back wheel it carves round
   {const air=B.p>0.12;
    let bT=air?-B.steer*0.78+Math.sin(t*3.3)*0.05:B.steer*clamp(0.85-vv*0.022,0.08,0.85)+(vv<6?clamp(psiDot*0.5,-0.4,0.4):0);
    if(B.burn)bT=B.steer*0.6;
@@ -1669,14 +1685,14 @@ function swapBike(id){if(!SPECS[id])return;S.bike=id;saveS();
  if(id===SPEC.id)return;
  const k={s:B.s,x:B.x,v:B.v,psi:B.psi,score:B.score,dist:B.dist,near:B.near,bestW:B.bestW,top:B.top,startS:B.startS,maxLean:B.maxLean,steer:B.steer,gear:B.gear};
  buildBike(SPECS[id]);resetBike();Object.assign(B,k);
- B.v=Math.min(B.v,SPEC.vtop/KMH*0.92);B.gear=Math.max(0,Math.min(B.gear,NG-1));B.psi=0;B.steer=0;
+ B.v=Math.min(B.v,VMAX*0.92);B.gear=Math.max(0,Math.min(B.gear,NG-1));B.psi=0;B.steer=0;
  {let g=0;while(g<NG-1&&B.v/R*GEARS[g]*9.549>REDLINE*0.82)g++;if(S.trans==='auto'||B.v/R*GEARS[B.gear]*9.549>REDLINE)B.gear=g;B.rpm=Math.max(IDLE,Math.min(REDLINE,B.v/R*GEARS[B.gear]*9.549));}
  renderBikes();renderSwatches();pop(SPEC.name);}
 $('bBike').onclick=()=>toggleBikes();$('bkClose').onclick=()=>toggleBikes(false);
 $('bkl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)swapBike(b.dataset.id);});
 function toggleSettings(force){
  const open=force===true?true:force===false?false:$('settings').hidden;
- $('settings').hidden=!open;if(open)$('bikes').hidden=true;
+ $('settings').hidden=!open;if(open){$('bikes').hidden=true;syncUI();}
  if(state==='play')paused=open&&!online;
  $('setLive').hidden=!(online&&state!=='menu');$('bAttack').hidden=!(online&&state!=='menu'&&room&&!saLive());$('bTraffic').hidden=!(online&&state!=='menu'&&iHost&&netConn);$('bTraffic').textContent=roomTraffic?'Turn traffic off for everyone':'Turn traffic on for everyone';
 }
@@ -1687,12 +1703,15 @@ document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',e=>{
  if(k==='cam')camMode=v;
  if(k==='shadows'){renderer.shadowMap.enabled=v;sun.castShadow=v;scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);});}
  syncUI();saveS();if(k==='units'){renderGarage();menuBike();}}));
-[['fov','fov',v=>v+'°'],['dens','density',v=>v<0.7?'Light':v<1.3?'Normal':v<1.7?'Heavy':'Rush hour'],['vol','volume',v=>Math.round(v*100)+'%']].forEach(([id,k,fmt])=>{
- const el=$(id);el.addEventListener('input',()=>{S[k]=parseFloat(el.value);$(id+'O').textContent=fmt(S[k]);saveS();});
+const pct=v=>Math.round(v*100)+'%';
+[['tTop','topK',v=>{const e=$('tTopV');if(e)e.textContent=spdU(SPEC.vtop*v);return pct(v);}],['tAcc','accK',pct],['tBrk','brkK',pct],['tSw','swerve',pct],['fov','fov',v=>v+'°'],['dens','density',v=>v<0.7?'Light':v<1.3?'Normal':v<1.7?'Heavy':'Rush hour'],['vol','volume',v=>Math.round(v*100)+'%']].forEach(([id,k,fmt])=>{
+ const el=$(id);el.addEventListener('input',()=>{S[k]=parseFloat(el.value);$(id+'O').textContent=fmt(S[k]);saveS();if(k==='topK')retune();});
  el._fmt=fmt;el._k=k;});
+function retune(){applySpec(SPEC);if(B&&B.v>VMAX)B.v=VMAX;if(B)B.gear=Math.min(B.gear,NG-1);menuBike();}
+$('tReset').addEventListener('click',()=>{S.topK=S.accK=S.brkK=S.swerve=1;saveS();syncUI();retune();pop('Tuning reset');});
 function syncUI(){
  document.querySelectorAll('.seg').forEach(seg=>seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(S[seg.dataset.k])===b.dataset.v)));
- ['fov','dens','vol'].forEach(id=>{const el=$(id);el.value=S[el._k];$(id+'O').textContent=el._fmt(S[el._k]);});
+ ['tTop','tAcc','tBrk','tSw','fov','dens','vol'].forEach(id=>{const el=$(id);el.value=S[el._k];$(id+'O').textContent=el._fmt(S[el._k]);});
  $('bCam').textContent=CAMN[S.cam];
 }
 // garage
@@ -1708,7 +1727,7 @@ function renderGarage(){
  renderSwatches();
 }
 $('glist').addEventListener('click',e=>{const b=e.target.closest('.gcard');if(!b||b.dataset.id===SPEC.id)return;S.bike=b.dataset.id;saveS();buildBike(SPECS[S.bike]);resetBike();renderGarage();menuBike();});
-function menuBike(){$('cbName').textContent=SPEC.name;$('cbInfo').textContent=`${SPEC.cc}cc · ${SPEC.kind==='dirt'?'dirt bike':'street bike'} · ${spdU(SPEC.vtop)} top speed`;
+function menuBike(){$('cbName').textContent=SPEC.name;$('cbInfo').textContent=`${SPEC.cc}cc · ${SPEC.kind==='dirt'?'dirt bike':'street bike'} · ${spdU(SPEC.vtop*(+S.topK||1))} top speed${(+S.topK||1)!==1?' (tuned)':''}`;
  const u=S.units==='kmh'?KMH:MPH;$('bestline').textContent=best.score>0?`Your best: ${best.score.toLocaleString()} points · ${Math.round(best.top*u)} ${S.units==='kmh'?'km/h':'mph'} top speed`:'';}
 function showMain(){menuView='main';$('online').hidden=true;$('garage').hidden=true;$('menu').hidden=false;menuBike();}
 function showGarage(){menuView='garage';$('online').hidden=true;$('menu').hidden=true;$('garage').hidden=false;renderGarage();}
