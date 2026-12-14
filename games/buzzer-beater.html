@@ -517,7 +517,7 @@ function aim(){fwd.set(-Math.sin(yaw),0,-Math.cos(yaw));camera.updateMatrixWorld
 
 function startCharge(){if(state!=='play'||dunk)return;if(isGame()&&!held){userAction();return;}if(!held){tip(autoRet?'Wait for the ball, or press R':'Go grab the ball, or press R');return;}if(buzzered)return;audio();charging=true;chargeT=0;power=0;}
 function release(){if(!charging)return;charging=false;shoot();}
-function shoot(){if(!held||buzzered)return;const a=aim();let sp=VMIN+power*(VMAX-VMIN);
+function shoot(){if(!held||buzzered)return;FPH.ft=.6;const a=aim();let sp=VMIN+power*(VMAX-VMIN);
  if(assist&&a.vI&&Math.abs(sp-a.vI)<BAND)sp=a.vI+(sp-a.vI)*.2;
  bp.copy(rel);const c=Math.cos(a.th);bv.set(dirA.x*sp*c,sp*Math.sin(a.th),dirA.z*sp*c);w.set(-dirA.z,0,dirA.x).multiplyScalar(18);
  shot={pts:a.pts,fd:a.fd,rim:false,board:false,done:false,above:false,team:me.team,by:me,uncleared:isGame()&&needClear&&lastTeam===me.team,h:a.h};held=false;att++;shotTime=time;returnAt=0;sfx.release();if(mode==='court'&&soLive())so.att++;
@@ -617,13 +617,25 @@ const ring=new THREE.Mesh(new THREE.RingGeometry(.42,.54,32),new THREE.MeshBasic
 /* player model */
 const BG={};
 function bgeo(){if(BG.torso)return BG;
- const C=(a,b,h,s)=>new THREE.CylinderGeometry(a,b,h,s||12),Sp=(r,w,h)=>new THREE.SphereGeometry(r,w||12,h||10);
- Object.assign(BG,{torso:C(.245,.19,.56,18),shorts:C(.205,.235,.32,18),stripe:new THREE.BoxGeometry(.025,.3,.07),
-  head:Sp(.118,18,14),hair:new THREE.SphereGeometry(.124,18,8,0,Math.PI*2,0,Math.PI*.52),neck:C(.055,.066,.14,10),
-  delt:Sp(.078,12,10),upper:C(.058,.047,.3,10).translate(0,-.15,0),fore:C(.047,.037,.27,10).translate(0,-.135,0),hand:Sp(.05,10,8),
-  thigh:C(.09,.07,.4,12).translate(0,-.2,0),shin:C(.066,.048,.38,12).translate(0,-.19,0),sock:C(.053,.05,.15,10),
-  shoe:new THREE.BoxGeometry(.115,.075,.27),sole:new THREE.BoxGeometry(.122,.025,.285),ear:Sp(.026,8,6),eye:Sp(.014,6,6),nose:Sp(.019,6,6),
-  band:C(.128,.128,.035,18),sleeve:C(.062,.058,.16,10),wrist:C(.044,.044,.05,10),trim:new THREE.TorusGeometry(.15,.014,6,24),
+ const C=(a,b,h,n,o)=>new THREE.CylinderGeometry(a,b,h,n||14,1,!!o),Sp=(r,w,h)=>new THREE.SphereGeometry(r,w||16,h||12),
+  L=(pts,n)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),n||18);
+ Object.assign(BG,{
+  // athletic V-shaped torso and baggy knee-length shorts
+  torso:L([[0,-.02],[.168,-.02],[.17,.06],[.178,.16],[.2,.27],[.228,.37],[.238,.44],[.228,.5],[.195,.54],[.125,.568],[0,.575]],22),
+  shorts:L([[0,.13],[.198,.13],[.204,.09],[.214,0],[.232,-.1],[.238,-.15],[0,-.15]],20),
+  shortLeg:C(.114,.128,.36,16,1).translate(0,-.16,0),stripe:new THREE.BoxGeometry(.012,.34,.05).translate(0,-.16,0),band:C(.205,.205,.04,20),
+  head:Sp(.118,24,18),jaw:Sp(.092,18,12),hair:new THREE.SphereGeometry(.124,20,8,0,Math.PI*2,0,Math.PI*.52),afro:Sp(.158,18,14),top:C(.104,.113,.13,18),
+  beard:new THREE.SphereGeometry(.101,18,10,Math.PI*.08,Math.PI*.84,Math.PI*.52,Math.PI*.36),
+  neck:C(.06,.07,.15,14),trap:Sp(.1,16,10),
+  delt:Sp(.082,14,12),upper:L([[0,0],[.06,0],[.065,-.06],[.063,-.13],[.054,-.22],[.046,-.3],[0,-.3]],14),
+  fore:L([[0,0],[.047,0],[.053,-.06],[.048,-.13],[.038,-.22],[.032,-.27],[0,-.27]],14),
+  palm:Sp(.046,12,10),fing:new THREE.BoxGeometry(.034,.075,.072).translate(0,-.035,0),thumb:C(.013,.011,.055,8).translate(0,-.027,0),
+  thigh:L([[0,0],[.088,0],[.092,-.07],[.086,-.2],[.072,-.34],[.062,-.4],[0,-.4]],16),knee:Sp(.062,14,10),
+  shin:L([[0,0],[.056,0],[.065,-.07],[.063,-.13],[.051,-.22],[.042,-.3],[.04,-.38],[0,-.38]],16),
+  sock:C(.048,.046,.17,14),legSleeve:C(.067,.052,.24,14),
+  collar:C(.057,.06,.09,14),shoe:Sp(.062,18,12),toe:Sp(.058,16,10),sole:new THREE.BoxGeometry(.12,.032,.3),swoosh:new THREE.BoxGeometry(.006,.026,.15),lace:new THREE.BoxGeometry(.05,.012,.11),
+  ear:Sp(.026,10,8),eye:Sp(.017,10,8),iris:Sp(.009,8,6),brow:new THREE.BoxGeometry(.042,.01,.012),nose:new THREE.ConeGeometry(.02,.05,10),nostril:Sp(.017,10,8),mouth:new THREE.BoxGeometry(.046,.008,.01),
+  hband:C(.128,.128,.035,20),sleeve:C(.067,.06,.17,14),wrist:C(.044,.044,.05,12),trim:new THREE.TorusGeometry(.15,.014,8,28),
   num:new THREE.PlaneGeometry(.2,.2),back:new THREE.PlaneGeometry(.3,.3)});
  return BG;}
 function numTex(n,name,fg,st){const c=canvas(256,256),g=c.getContext('2d');g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
@@ -638,29 +650,41 @@ function mkBot(team,k,name,num,o={}){const G=bgeo(),i=k+team*5;
  const mats=Object.values(M);mats.forEach(m=>m.transparent=true);
  const mk=(g,m,par,x,y,z,cast)=>{const o=new THREE.Mesh(g,m);o.position.set(x||0,y||0,z||0);if(cast)o.castShadow=true;par.add(o);return o;};
  const root=new THREE.Group(),hips=new THREE.Group();hips.position.y=.95;root.add(hips);
- mk(G.shorts,M.t,hips,0,-.03,0,1).scale.set(1,1,.78);
- for(const s of[-1,1])mk(G.stripe,M.acc,hips,s*.212,-.03,0);
+ const bulk=.95+((i*3)%4)*.035,hair=i%5,lip=std(0x6a3328,{roughness:.6}),eyeW=std(0xf2efe8,{roughness:.3});lip.transparent=eyeW.transparent=true;mats.push(lip,eyeW);
+ root.scale.setScalar(.95+((i*7)%10)/100);
+ mk(G.shorts,M.t,hips,0,-.03,0,1).scale.set(1,1,.8);mk(G.band,M.acc,hips,0,.08,0).scale.set(1,1,.8);
  const spine=new THREE.Group();spine.position.y=.1;hips.add(spine);
- mk(G.torso,M.j,spine,0,.27,0,1).scale.set(1,1,.64);
- const tr=mk(G.trim,M.t,spine,0,.54,0);tr.rotation.x=Math.PI/2;tr.scale.set(1,.64,1);
- mk(G.num,M.n,spine,0,.35,.158);const bk=mk(G.back,M.b,spine,0,.31,-.158);bk.rotation.y=Math.PI;
- mk(G.neck,M.k,spine,0,.6,0);
+ mk(G.torso,M.j,spine,0,0,0,1).scale.set(bulk,1,.64);
+ const tr=mk(G.trim,M.t,spine,0,.545,.012);tr.rotation.x=Math.PI/2;tr.scale.set(.9,.6,1);
+ mk(G.num,M.n,spine,0,.33,.152);const bk=mk(G.back,M.b,spine,0,.31,-.152);bk.rotation.y=Math.PI;
+ mk(G.trap,M.k,spine,0,.535,-.01).scale.set(1.7*bulk,.42,.68);mk(G.neck,M.k,spine,0,.6,0);
  const head=new THREE.Group();head.position.y=.74;spine.add(head);
- const hm=mk(G.head,M.k,head,0,0,0,1);hm.scale.set(1,1.1,1.06);
- mk(G.hair,M.h,hm,0,.012,-.004);
- for(const s of[-1,1]){mk(G.ear,M.k,hm,s*.116,0,0);mk(G.eye,M.e,hm,s*.04,.022,.106);}
- mk(G.nose,M.k,hm,0,-.012,.118);
- if(i%3===0)mk(G.band,M.acc,hm,0,.05,0);
+ const hm=mk(G.head,M.k,head,0,0,0,1);hm.scale.set(.98,1.1,1.06);
+ mk(G.jaw,M.k,head,0,-.055,.02).scale.set(1,.78,1.05);
+ if(hair===1)mk(G.afro,M.h,hm,0,.042,-.016).scale.set(1,.86,1);
+ else if(hair===2){mk(G.hair,M.h,hm,0,.012,-.004);mk(G.top,M.h,hm,0,.09,-.006);}
+ else if(hair!==3)mk(G.hair,M.h,hm,0,.012,-.004);
+ if(hair===3||hair===4)mk(G.beard,M.h,head,0,-.03,.01).scale.set(1,1,1.06);
+ for(const s of[-1,1]){mk(G.ear,M.k,hm,s*.115,0,0).scale.set(.6,1.1,1);mk(G.eye,eyeW,head,s*.041,.02,.1).scale.set(1,.8,.55);mk(G.iris,M.e,head,s*.041,.02,.11);
+  const br=mk(G.brow,M.h,head,s*.042,.046,.112);br.rotation.z=-s*.12;mk(G.nostril,M.k,head,s*.011,-.027,.115).scale.set(.8,.7,.8);}
+ const ns=mk(G.nose,M.k,head,0,-.005,.12);ns.rotation.x=Math.PI/2.4;ns.scale.set(.85,1,.7);
+ mk(G.mouth,lip,head,0,-.062,.108);
+ if(i%3===0&&hair!==1)mk(G.hband,M.acc,hm,0,.05,0);
  const sh=[],el=[],th=[],kn=[];
  for(const s of[-1,1]){
-  const S=new THREE.Group();S.position.set(s*.258,.47,0);spine.add(S);mk(G.delt,M.k,S);mk(G.upper,M.k,S,0,0,0,1);
-  if(i%4===1&&s<0)mk(G.sleeve,M.acc,S,0,-.13,0);
-  const E=new THREE.Group();E.position.y=-.3;S.add(E);mk(G.fore,M.k,E,0,0,0,1);mk(G.hand,M.k,E,0,-.28,0);
+  const S=new THREE.Group();S.position.set(s*.25*bulk,.47,0);spine.add(S);mk(G.delt,M.k,S,0,-.01,0,1).scale.set(1.05*bulk,.95,1);mk(G.upper,M.k,S,0,0,0,1).scale.set(bulk,1,1.08);
+  if(i%4===1&&s<0)mk(G.sleeve,M.acc,S,0,-.14,0);
+  const E=new THREE.Group();E.position.y=-.3;S.add(E);mk(G.fore,M.k,E,0,0,0,1).scale.set(bulk,1,1);
+  const H=new THREE.Group();H.position.y=-.275;E.add(H);mk(G.palm,M.k,H,0,-.025,0).scale.set(.42,1.05,.86);
+  const fg=mk(G.fing,M.k,H,0,-.06,0);fg.rotation.z=s*.12;const tb=mk(G.thumb,M.k,H,-s*.004,-.02,.04);tb.rotation.x=.55;
   if(i%2===0&&s>0)mk(G.wrist,M.acc,E,0,-.21,0);
   sh.push(S);el.push(E);
   const T=new THREE.Group();T.position.set(s*.1,-.1,0);hips.add(T);mk(G.thigh,M.k,T,0,0,0,1);
-  const K=new THREE.Group();K.position.y=-.4;T.add(K);mk(G.shin,M.k,K,0,0,0,1);mk(G.sock,M.w,K,0,-.3,0);
-  mk(G.shoe,M.s,K,0,-.41,.055,1);mk(G.sole,M.w,K,0,-.445,.055);
+  mk(G.shortLeg,M.t,T,0,.04,0,1).scale.set(1,1,.92);mk(G.stripe,M.acc,T,s*.12,.04,0);
+  const K=new THREE.Group();K.position.y=-.4;T.add(K);mk(G.knee,M.k,K,0,.005,.008).scale.set(1,.9,1);mk(G.shin,M.k,K,0,0,-.005,1).scale.set(1,1,1.1);
+  const sk=i%3===1?M.t:M.w;mk(G.sock,sk,K,0,-.3,0);if(i%5===2)mk(G.legSleeve,M.acc,K,0,-.13,0);
+  mk(G.collar,M.s,K,0,-.39,0);mk(G.shoe,M.s,K,0,-.427,.048,1).scale.set(.98,.6,2.1);mk(G.toe,M.s,K,0,-.44,.135).scale.set(.98,.55,.9);
+  mk(G.sole,M.w,K,0,-.462,.05);for(const q of[-1,1])mk(G.swoosh,M.acc,K,q*.059,-.428,.04);const lc=mk(G.lace,M.w,K,0,-.397,.09);lc.rotation.x=-.45;
   th.push(T);kn.push(K);}
  if(!team&&o.mark!==false){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:markT,depthTest:false,transparent:true}));sp.scale.set(.22,.22,1);sp.position.y=2.22;root.add(sp);}
  scene.add(root);
@@ -697,7 +721,8 @@ function userPass(){const tm=ents.filter(e=>e!==me&&e.team===me.team);if(!tm.len
  camera.updateMatrixWorld();hand.copy(HAND);camera.localToWorld(hand);bp.copy(hand);bp.y=Math.max(bp.y,1.2);if(mode==='h2hc'){netAct('ps',idx(best));myRelT=time;}throwPass(me,best);}
 function userAction(){if(held)return;
  if(carrier&&carrier.team!==me.team){const d=dist2(carrier,me);
-  if(d<1.5){if(stealCD<=0){stealCD=.7;if(mode==='h2hc')netAct('stl');else if(Math.random()<.34*guardF(carrier,me))possess(me,{k:'st',by:idx(me),from:idx(carrier)});else toast('Reach!');}}else tip('Get closer to steal');return;}
+  if(d<2.1){if(stealCD<=0){stealCD=.45;FPH.reach=.3;{const lx=carrier.pos.x-P.x,lz=carrier.pos.z-P.z,ll=Math.hypot(lx,lz)||1;MB.x+=lx/ll*3.2;MB.z+=lz/ll*3.2;}sfx.whoosh();
+   if(mode==='h2hc')netAct('stl');else if(Math.random()<stealP(carrier,me,d))possess(me,{k:'st',by:idx(me),from:idx(carrier)});else toast('Reach!');}}else tip('Get closer to steal');return;}
  if(carrier&&carrier.team===me.team){me.callT=time;if(mode==='h2hc')netAct('call');toast('Ball!','Calling for it');}}
 function blockCheck(s){const L=LV[level];
  for(const e of ents){if(e.team===s.team)continue;const d=dist2(e,s);let p=0;
@@ -977,7 +1002,7 @@ function remoteAct(e,a){const k=a[1];
   shot={pts:lbl?clamp(num(a[9],2,5)|0,2,5):ptsAt(e.pos,h),fd:rimD(e.pos,h),team:e.team,by:e,h,rim:false,board:false,done:false,above:!!lbl,dunk:lbl||undefined,uncleared:needClear&&lastTeam===e.team};
   carrier=null;releaser=e;releaseT=time;shotTime=time;if(lbl){h.bv+=3.6;sfx.slam();}else{sfx.release();blockCheck(e);}}
  else if(k==='ps'&&carrier===e){const t=ents[num(a[2],0,20)|0];if(t&&t!==e&&t.team===e.team)throwPass(e,t);}
- else if(k==='stl'&&time-(e.stT||-9)>.6){e.stT=time;const c=held?me:carrier;if(c&&c.team!==e.team&&dist2(c,e)<1.6&&!dunk&&Math.random()<.34*guardF(c,e))possess(e,{k:'st',by:idx(e),from:idx(c)});}
+ else if(k==='stl'&&time-(e.stT||-9)>.4){e.stT=time;const c=held?me:carrier;if(c&&c.team!==e.team&&dist2(c,e)<2.2&&!dunk&&Math.random()<stealP(c,e,dist2(c,e)))possess(e,{k:'st',by:idx(e),from:idx(c)});}
  else if(k==='call')e.callT=time;
  else if(k==='mv'&&carrier===e&&time-(e.mvAt||-9)>.25){e.mvAt=time;moveVs(e,MVI[num(a[2],0,5)|0],num(a[3],0,4)|0);}}
 function netHostStep(dt){
@@ -1089,6 +1114,7 @@ function autoHandles(dt){autoCD-=dt;if(!held||dunk||charging||!onGround||MV.cur|
  else if(d&&dd<1.4&&ahead>.5&&mz<-.6)mv='step';// backing off him
  else if(d&&dd<2.3&&mag<.2&&Math.random()<dt*.9)mv=['legs','hesi','cross','legs'][Math.random()*4|0];// sizing him up
  if(!mv)return;autoCD=mv==='spin'?1.3:mv==='hesi'?1:.5;doMove(mv,true);}
+function stealP(c,def,d){const g=guardF(c,def),close=d<1.1?1.15:d<1.6?1:.75;return clamp(.62*g*close,.22,.78);}
 // how exposed the ball is to a defender: in the hand away from him it's hard to reach
 function guardF(c,def){const u=c.user,hs=u?MV.hs:(c.hs||1),fc=c.face||0,rx=u?Math.cos(yaw):-Math.cos(fc),rz=u?-Math.sin(yaw):Math.sin(fc);
  const ex=def.pos.x-c.pos.x,ez=def.pos.z-c.pos.z,side=(ex*rx+ez*rz)/(Math.hypot(ex,ez)||1);
@@ -1126,6 +1152,42 @@ function swat(e,ex,ez,dk,on){const fx=e.user?-Math.sin(yaw):Math.sin(e.face),fz=
  if(shot){shot.done=true;shot.blocked=true;}pass=null;releaser=e;releaseT=time;hype=e.team===me.team?1:.3;sfx.slap();if(e.team===me.team)sfx.cheer(true);
  if(e.user){shake=Math.max(shake,.75);fovK=-6;}else if(on&&on.user)shake=Math.max(shake,.5);
  gev({k:'bl',by:idx(e),on:idx(on),dk});}
+
+/* ---------- first-person hands ---------- */
+const FPH=(()=>{const skin=std(0xa8704c,{roughness:.62}),band=std(0xff6a1a,{roughness:.7}),g=new THREE.Group();
+ const Lg=(pts,n)=>new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),n||16);
+ const palm=new THREE.SphereGeometry(.05,16,12),fing=new THREE.CylinderGeometry(.0105,.0115,.07,8).translate(0,.035,0).rotateX(-Math.PI/2),tip=new THREE.SphereGeometry(.0108,8,6),
+  thumb=new THREE.CylinderGeometry(.0125,.0135,.06,8).translate(0,.03,0).rotateX(-Math.PI/2),arm=Lg([[0,0],[.03,0],[.033,.04],[.04,.17],[.048,.32],[.052,.46],[.057,.62],[0,.62]]),wb=new THREE.CylinderGeometry(.036,.036,.05,14);
+ const dir=new V(0,.22,1).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new V(0,1,0),dir);
+ function hand(side){const H=new THREE.Group(),m=(ge,x,y,z,mt)=>{const o=new THREE.Mesh(ge,mt||skin);o.position.set(x,y,z);H.add(o);return o;};
+  m(palm,0,0,0).scale.set(1,.36,1.12);
+  [[-.033,-.002,.98],[-.011,0,1],[.011,0,1],[.033,-.002,.9]].forEach(([x,y,l],j)=>{const f=m(fing,x,y,-.048);f.scale.set(1,1,l);f.rotation.x=-.22;const t=m(tip,x,y-.017*l,-.048-.07*l);});
+  const t=m(thumb,-.045,-.004,-.012);t.rotation.set(-.35,.75,0);
+  H.scale.x=side;g.add(H);
+  // the forearm runs from the wrist down toward the elbow, whatever the wrist is doing
+  const A=new THREE.Group(),am=new THREE.Mesh(arm,skin),w=new THREE.Mesh(wb,band);w.position.y=.075;A.add(am,w);g.add(A);H.userData.arm=A;H.userData.side=side;return H;}
+ const R=hand(1),Lh=hand(-1);g.visible=false;scene.add(camera);camera.add(g);
+ const W=new V(),Tg=new V(),D=new V(),Y=new V(0,1,0);
+ function armFit(H){const A=H.userData.arm,sd=H.userData.side;W.set(0,0,.045).applyQuaternion(H.quaternion);W.x*=1;W.add(H.position);Tg.set(sd*.36,-.82,.12);D.copy(Tg).sub(W);const len=D.length();D.normalize();A.position.copy(W);A.quaternion.setFromUnitVectors(Y,D);A.scale.set(1,Math.max(.4,(len+.04)/.62),1);}
+ const E=new THREE.Euler(),Q=new THREE.Quaternion(),T={R:{p:new V(.3,-.6,-.4),q:new THREE.Quaternion()},L:{p:new V(-.3,-.6,-.4),q:new THREE.Quaternion()}};
+ return{g,R,L:Lh,band,T,E,Q,ft:0,reach:0,armFit};})();
+const _bl=new V();
+function setH(t,x,y,z,rx,ry,rz){t.p.set(x,y,z);FPH.E.set(rx,ry,rz);t.q.setFromEuler(FPH.E);}
+function fpHands(dt){const on=(state==='play'||state==='paused');FPH.g.visible=on;if(!on||state!=='play')return;
+ FPH.ft=Math.max(0,FPH.ft-dt);FPH.reach=Math.max(0,FPH.reach-dt);camera.updateMatrixWorld();_bl.copy(bp);camera.worldToLocal(_bl);
+ const R=FPH.T.R,L=FPH.T.L;let kR=22,kL=18;
+ {const bc=room&&!isGame()?PAL[myCol]||0xff6a1a:me.team?0x2c6e75:0xff6a1a;if(FPH.band.userData.c!==bc){FPH.band.userData.c=bc;FPH.band.color.set(bc);}}
+ if(held&&(charging||dunk)){const b=_bl;
+  if(dunk){setH(R,b.x+BR+.012,b.y+.01,b.z+.01,1.4,0,-1.57);setH(L,b.x-BR-.012,b.y+.01,b.z+.01,1.4,0,1.57);}
+  else{setH(R,b.x+.02,b.y-BR*.35,b.z+BR+.035,1.78,0,.05);setH(L,b.x-BR-.016,b.y+.005,b.z+.012,1.4,0,1.57);}kR=kL=40;}
+ else if(held){const d=MV.hsS>=0,D=d?R:L,O=d?L:R,sd=d?1:-1,top=HAND.y+.24*MV.lift+.02;
+  setH(D,_bl.x,Math.max(_bl.y+BR*.92,top-.1),_bl.z,.18,0,-sd*.1);
+  setH(O,-sd*.33,-.5+.12*MV.lift,-.5,.2,0,sd*.5);if(d)kR=34;else kL=34;}
+ else if(FPH.ft>0){setH(R,.1,.06,-.55,-.85,0,0);setH(L,-.16,-.02,-.5,1.3,0,1.4);}
+ else if(FPH.reach>0){const k=1-FPH.reach/.3;setH(R,.26-.34*k,-.3-.04*k,-.5-.35*k,.15,0,.3*k);setH(L,-.3,-.55,-.42,.2,0,.4);kR=30;}
+ else if(!onGround){const up=Math.min(1,PY*3);setH(R,.2,-.45+.6*up,-.45,.2+1.2*up,0,-.15);setH(L,-.2,-.45+.6*up,-.45,.2+1.2*up,0,.15);kR=kL=26;}
+ else{const sw=Math.sin(walkT*2.2)*.03;setH(R,.3,-.56+sw,-.4,.25,0,-.3);setH(L,-.3,-.56-sw,-.4,.25,0,.3);}
+ const a=1-Math.exp(-dt*kR),c=1-Math.exp(-dt*kL);FPH.R.position.lerp(R.p,a);FPH.R.quaternion.slerp(R.q,a);FPH.L.position.lerp(L.p,c);FPH.L.quaternion.slerp(L.q,c);FPH.armFit(FPH.R);FPH.armFit(FPH.L);}
 
 /* ---------- update ---------- */
 function update(dt){time+=dt;
@@ -1183,7 +1245,7 @@ function update(dt){time+=dt;
   if(time-shotTime>.5&&bp.y<1.5&&Math.hypot(bp.x-P.x,bp.z-P.z)<1)giveBall();
   else if(returnAt&&time>returnAt&&(autoRet||mode==='timed'))giveBall();
   else if(!returnAt&&shot&&shot.done)returnAt=time+1.4;}
- ball.position.copy(bp);{const hb=held&&!dunk&&state==='play';if(hb!==document.body.classList.contains('hb'))document.body.classList.toggle('hb',hb);}
+ ball.position.copy(bp);fpHands(dt);{const hb=held&&!dunk&&state==='play';if(hb!==document.body.classList.contains('hb'))document.body.classList.toggle('hb',hb);}
  const fire=!isGame()&&streak>=3;ballMat.emissiveIntensity=fire?.55+Math.sin(time*12)*.2:0;H.fire.hidden=!fire;
  // HUD
  if(isGame()){setT('hScoreL','Home');setT('hScore',String(teamS[0]));setT('hMade',`You: ${me.pts} pts`);setT('hBestL','Away');setT('hBest',String(teamS[1]));setT('hStreak',`First to ${TARGET}`);
