@@ -427,16 +427,25 @@ function create(tries=0){if(!window.Peer){fail('The connection library did not l
  p.on('connection',c=>{c.on('open',()=>{st.conns.set(c.peer,c);for(const o of st.others.values())c.send({t:'p',id:o.peer,pres:o.presence});c.send({t:'p',id:st.myId,pres:st.mine});});
   c.on('data',m=>{if(!m||m.t!=='p')return;upsert(c.peer,m.pres);bcast({t:'p',id:c.peer,pres:m.pres},c.peer);});
   const gone=()=>{if(!st.conns.has(c.peer))return;st.conns.delete(c.peer);drop(c.peer);bcast({t:'x',id:c.peer});};c.on('close',gone);c.on('error',gone);});
- p.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries<4){create(tries+1);return;}if(st.up&&e&&e.type==='peer-unavailable')return;fail(msg(e));});}
+ p.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries<4){create(tries+1);return;}if(st.up&&soft(e)){keepAlive(p);return;}fail(msg(e));});
+ p.on('disconnected',()=>{if(st.up)keepAlive(p);});}
+// errors from the matchmaking server once a room is running: the players' direct links keep working, so just try to reconnect to it
+const soft=e=>!!e&&['network','server-error','socket-error','socket-closed','disconnected','peer-unavailable','webrtc'].includes(e.type);
+function keepAlive(p){if(p.__ka)return;p.__ka=setTimeout(()=>{p.__ka=0;try{if(st.peer===p&&!p.destroyed&&p.disconnected)p.reconnect();}catch(e){}},2500);}
+function hookHub(p,code,tries){const c=p.connect(PRE+code,{serialization:'json',reliable:true});st.hubConn=c;let opened=false;
+ const t=setTimeout(()=>{if(opened)return;if(tries>0)retryHub(p,code,tries);else fail(`Couldn't reach room ${code}. Check the code, or the host may have left.`);},tries>0&&st.up?8000:12000);
+ c.on('open',()=>{opened=true;clearTimeout(t);st.code=code;st.busy=false;setUp(true);sendMine();fire();setHash(code);});
+ c.on('data',m=>{if(!m)return;if(m.t==='p')upsert(m.id,m.pres);else if(m.t==='x')drop(m.id);});
+ const lost=()=>{if(st.hubConn!==c||!st.code)return;clearTimeout(t);if(opened&&tries>0){retryHub(p,code,tries);return;}if(opened){st.err='The room closed: its host left.';reset();}};
+ c.on('close',lost);c.on('error',lost);}
+function retryHub(p,code,tries){if(st.peer!==p||p.destroyed){fail('Lost the connection to the room.');return;}const old=st.hubConn;st.hubConn=null;try{if(old)old.close();}catch(e){}
+ setTimeout(()=>{if(st.peer!==p)return;try{if(p.disconnected)p.reconnect();}catch(e){}hookHub(p,code,tries-1);},1200);}
 function join(code){code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);if(!code){fail('Type the room code first.');return;}
  if(!window.Peer){fail('The connection library did not load. Check your internet and reload.');return;}reset();st.busy=true;st.err='';ui();
  const p=new Peer(undefined,OPTS);st.peer=p;
- p.on('open',id=>{st.myId=id;const c=p.connect(PRE+code,{serialization:'json',reliable:true});st.hubConn=c;
-  const t=setTimeout(()=>{if(!c.open)fail(`Couldn't reach room ${code}. Check the code, or the host may have left.`);},12000);
-  c.on('open',()=>{clearTimeout(t);st.code=code;st.busy=false;setUp(true);sendMine();fire();setHash(code);});
-  c.on('data',m=>{if(!m)return;if(m.t==='p')upsert(m.id,m.pres);else if(m.t==='x')drop(m.id);});
-  c.on('close',()=>{if(st.code){st.err='The room closed: its host left.';reset();}});});
- p.on('error',e=>fail(e&&e.type==='peer-unavailable'?`No room called ${code}. Check the code.`:msg(e)));}
+ p.on('open',id=>{st.myId=id;if(!p.__hooked){p.__hooked=1;hookHub(p,code,4);}});
+ p.on('disconnected',()=>{if(st.up)keepAlive(p);});
+ p.on('error',e=>{if(st.up&&soft(e)&&!(e.type==='peer-unavailable'&&!st.hubConn)){keepAlive(p);return;}fail(e&&e.type==='peer-unavailable'?`No room called ${code}. Check the code.`:msg(e));});}
 function fail(t){reset();st.busy=false;st.err=t;ui();}
 const msg=e=>e&&e.type==='network'||e&&e.type==='server-error'?"Couldn't reach the connection service. Check your internet and try again.":e&&e.type==='browser-incompatible'?"This browser can't do direct connections. Try Chrome, Edge, Firefox or Safari.":'Connection problem. Try again.';
 function setHash(code){try{history.replaceState(null,'',location.pathname+location.search+'#room='+code);}catch(e){}}
