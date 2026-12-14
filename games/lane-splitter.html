@@ -3725,14 +3725,24 @@ buildBike(SPECS[S.bike]||SPECS.s1000);resetBike();if(S.veh==='car'&&CARSPEC[S.ca
 syncUI();showMain();
 initTraffic();placeScenery(0);todApply(S.tod);
 let lastT=performance.now(),T=0;
+const ERRS=new Set();
+function gameErr(where,e){const k=where+':'+(e&&e.message);if(ERRS.has(k))return;ERRS.add(k);console.error('['+where+']',e);
+ let b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:12px;bottom:12px;z-index:20;max-width:min(520px,90vw);background:rgba(160,20,20,.92);color:#fff;font:12px/1.35 monospace;padding:8px 10px;border-radius:8px;white-space:pre-wrap;pointer-events:auto';b.onclick=()=>b.remove();document.body.appendChild(b);}
+ b.textContent+=(b.textContent?'\n':'')+'Game error in '+where+': '+(e&&e.message)+(e&&e.stack?' @ '+String(e.stack).split('\n')[1].trim().slice(0,90):'')+'  (tap to hide)';}
+let lastFrameAt=0;
+// a tab in the background gets no animation frames: keep its online presence alive anyway so friends don't lose you
+setInterval(()=>{if(performance.now()-lastFrameAt>400){try{netStep(0.25);}catch(e){gameErr('online',e);}}},250);
 function frame(now){
- requestAnimationFrame(frame);
+ requestAnimationFrame(frame);lastFrameAt=performance.now();
  const dt=Math.min(0.05,(now-lastT)/1000)*(MOD.slowmo?0.4:1);lastT=now;
- if(!paused){T+=dt;const n=3;for(let i=0;i<n;i++){step(dt/n,T);featStep(dt/n);}}
- visuals(paused?0:dt);netStep(paused?0:dt);featFrame(paused?0:dt,T);// remotes are posed before the camera reads them (no one-frame lag when riding along)
- updateCamera(dt,T);
- if(state!=='menu')hud();
- audio();
+ // every stage is fenced off, so one bug can never stop the others (above all the online sync)
+ if(!paused){T+=dt;const n=3;for(let i=0;i<n;i++){try{step(dt/n,T);}catch(e){gameErr('step',e);}try{featStep(dt/n);}catch(e){gameErr('featStep',e);}}}
+ try{visuals(paused?0:dt);}catch(e){gameErr('visuals',e);}
+ try{netStep(paused?0:dt);}catch(e){gameErr('online',e);}// remotes are posed before the camera reads them (no one-frame lag when riding along)
+ try{featFrame(paused?0:dt,T);}catch(e){gameErr('police/guns/map',e);}
+ try{updateCamera(dt,T);}catch(e){gameErr('camera',e);}
+ try{if(state!=='menu')hud();}catch(e){gameErr('hud',e);}
+ try{audio();}catch(e){gameErr('audio',e);}
  {const c=camera.position,q=camera.quaternion;if(!isFinite(c.x+c.y+c.z+q.x+q.y+q.z+q.w)){c.set(B&&isFinite(B.x)?B.x:0,4,-(B&&isFinite(B.s)?B.s:0)+10);q.set(0,0,0,1);camera.up.set(0,1,0);camS.ok=false;}}
  try{renderWarped(scene,camera);}catch(e){if(!frame.err){frame.err=1;console.error(e);}renderer.render(scene,camera);}
 }
