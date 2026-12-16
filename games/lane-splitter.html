@@ -57,16 +57,32 @@ body.inspace.inspace #hud #touch>*:not(#stick){display:none!important}
 .touch #spBtns{display:flex}.touch #spHelp{display:none}
 #spBtns button{width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(16,22,34,.6);color:#fff;font:800 12px Barlow,Arial,sans-serif;touch-action:none}
 #spBtns button.on{background:rgba(212,255,58,.5);color:#111}
+#sptags{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#wcard{position:fixed;left:max(16px,env(safe-area-inset-left));top:168px;width:290px;z-index:6;pointer-events:none;border-radius:14px;overflow:hidden;background:#f3ead7;color:#2a1a10;box-shadow:0 10px 30px rgba(0,0,0,.45);font:600 13px Barlow,Arial,sans-serif;border:3px solid #7a1d12}
+#wcard[hidden]{display:none}
+#wcard.go{animation:wcIn .5s cubic-bezier(.2,1.3,.4,1)}
+@keyframes wcIn{from{transform:translateX(-120%) rotate(-4deg)}to{transform:none}}
+#wcard .wh{background:#7a1d12;color:#ffe9c4;font:800 22px "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:.18em;text-align:center;padding:4px 0}
+#wcard.me .wh{background:#d7262e;color:#fff}
+#wcard .wb{display:flex;gap:12px;padding:10px 12px;align-items:center}
+#wcard i{flex:none;width:56px;height:56px;border-radius:10px;display:grid;place-items:center;font:800 30px "Barlow Condensed",Barlow,sans-serif;font-style:normal;color:#fff;border:2px solid #2a1a10;text-shadow:0 1px 3px #000}
+#wcard b{display:block;font:800 19px "Barlow Condensed",Barlow,Arial,sans-serif;line-height:1.1}
+#wcard span{display:block;color:#c4161c;font-size:17px;letter-spacing:.08em}
+#wcard em{display:block;font-style:normal}
+#wcard small{display:block;opacity:.75;font-size:11px;margin-top:2px}
+.touch #wcard{width:230px;top:calc(var(--safeT,10px) + 64px);left:50%;margin-left:-115px;font-size:12px}
+.touch #wcard i{width:44px;height:44px;font-size:24px}
 #spFade{position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:4}
 .touch #spAct{left:auto;right:calc(var(--safeR,16px) + 190px);transform:none;bottom:calc(var(--safeB,16px) + 22px)}
 #ptags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
-#ptags .ptag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(14,16,20,.74);color:#fff;font:600 14px Barlow,Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25);will-change:transform}
-#ptags .ptag i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
-#ptags .ptag em{font-style:normal;font-weight:500;opacity:.72}
-#ptags .ptag b{display:none;position:absolute;left:50%;top:50%;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:11px solid #fff;margin:-5px 0 0 -7px}
-#ptags .ptag.off{padding:3px 9px 3px 6px;font-size:12px}
-#ptags .ptag.off b{display:block}
-.touch #ptags .ptag{font-size:12px}
+#ptags .ptag,#sptags .ptag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(14,16,20,.74);color:#fff;font:600 14px Barlow,Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25);will-change:transform}
+#ptags .ptag i,#sptags .ptag i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+#ptags .ptag em,#sptags .ptag em{font-style:normal;font-weight:500;opacity:.72}
+#ptags .ptag b,#sptags .ptag b{display:none;position:absolute;left:50%;top:50%;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:11px solid #fff;margin:-5px 0 0 -7px}
+#ptags .ptag.off,#sptags .ptag.off{padding:3px 9px 3px 6px;font-size:12px}
+#ptags .ptag.off b,#sptags .ptag.off b{display:block}
+.touch #ptags .ptag,.touch #sptags .ptag{font-size:12px}
+#ptags .ptag.wanted{background:rgba(140,14,20,.9);box-shadow:0 0 0 2px rgba(255,80,80,.5)}
 
 #score{position:absolute;left:16px;top:16px;padding:12px 16px;min-width:190px}
 #score b{display:block;font-size:40px;line-height:1;font-weight:700}
@@ -9941,6 +9957,8 @@ function netStep(dt){if(!room){if(mirror)setMirror(false);return;}const riding=o
   P.cp=riding&&(COPS.length||HELI.on)?{c:COPS.slice(0,6).flatMap(c=>[Math.round(c.x*10),Math.round(c.s),c.wreck?1:0]),h:HELI.on?[Math.round(HELI.x),Math.round(HELI.y),Math.round(HELI.s)]:null}:null;
   P.wb=riding&&PASS&&wsBroken?1:0;P.wl=riding?WANT.stars:0;P.rev=P.slot===6&&WP.fireT>0?1:0;P.gn=riding&&WP.last!==6&&WP.fireT>0&&WP.last!==null?[Math.round(WP.dir.x*1000),Math.round(WP.dir.y*1000),Math.round(WP.dir.z*1000),WP.last]:null;P.bd=bldRecent();
   sendInteriors(P,riding);
+  if(SPACE.on&&riding){P.md='space';P.sx=spacePacket();P.q=null;P.cr=null;P.fx=null;P.cp=null;P.pets=0;P.slot=null;P.aim=null;P.gn=null;if(shareHost())P.tf=packTraffic();}else P.sx=null;
+  P.wy=riding&&WANT.stars?String(WANT.why||'').slice(0,40):null;
   setP(P);}
  lbT-=dt;if(lbT<=0){lbT=.25;renderLB();}}
 function renderLB(){const lb=$('lb'),on=online&&state!=='menu';if(lb.hidden===on)lb.hidden=!on;if(!on)return;lb.textContent='';
@@ -9989,8 +10007,8 @@ function wasted(why){B.endKind='wasted';const w='Wasted. '+(why||'');
 const WANT={heat:0,stars:0,evade:0,crimeT:0,shotT:0,spdT:0,patrolT:20+Math.random()*20,blockT:0,heliT:0};
 const STAR_AT=[0,15,55,120,200,300];
 function addHeat(h,why){if(MOD.neverWanted||state!=='play'||PASS&&false)return;const before=WANT.stars;WANT.heat=Math.min(360,Math.max(WANT.heat,before>0?WANT.heat:0)+h);WANT.evade=0;
- let st=0;for(let i=1;i<6;i++)if(WANT.heat>=STAR_AT[i])st=i;if(st>WANT.stars){WANT.stars=st;if(why)pop(why,'★'.repeat(st));}}
-function clearWanted(msg){WANT.heat=0;WANT.stars=0;WANT.evade=0;for(const c of COPS)if(c.cop.mode!=='patrol')c.cop.mode='leave';if(msg)pop(msg,'');}
+ let st=0;for(let i=1;i<6;i++)if(WANT.heat>=STAR_AT[i])st=i;if(st>WANT.stars){WANT.stars=st;if(why)WANT.why=why;if(why)pop(why,'★'.repeat(st));}}
+function clearWanted(msg){WANT.why='';WANT.heat=0;WANT.stars=0;WANT.evade=0;for(const c of COPS)if(c.cop.mode!=='patrol')c.cop.mode='leave';if(msg)pop(msg,'');}
 function setWanted(n){if(n<=0){clearWanted('Wanted level cleared');return;}WANT.heat=STAR_AT[n]+1;WANT.stars=n;WANT.evade=0;}
 /* ---------- police cars ---------- */
 const COPS=[];let copSeq=1e6;
@@ -13108,7 +13126,7 @@ function featStep(dt){if(state==='menu'||(online&&heatRace&&rush&&room.now()<hea
  if(MOD.superSpeed&&state==='play'&&!JET&&!WALK&&!PASS&&keys.thr)B.v=Math.min(B.v+8*dt,VMAX*1.8);
  if(MOD.ghost)B.ghost=1e9;if(MOD.god)PH.hp=100;
  if(PH.regen>0)PH.regen-=dt;else if(PH.hp<100&&WANT.stars===0)PH.hp=Math.min(100,PH.hp+dt*4);}
-function featFrame(dt,t){try{npcFrame(dt);}catch(e){gameErr('people',e);}if(dt>0){try{bldFrame(dt);}catch(e){gameErr('buildings',e);}const near=copStep(dt,t);heliStep(dt,t);sirenAudio(Math.min(near,RCOP.size?nearRemoteCop():1e9),t);if(online){remoteCops();remoteGuns(dt);}driftFx(dt);
+function featFrame(dt,t){try{npcFrame(dt);}catch(e){gameErr('people',e);}if(dt>0){try{bldFrame(dt);}catch(e){gameErr('buildings',e);}const near=copStep(dt,t);heliStep(dt,t);{const rc=RCOP.size?nearRemoteCop():1e9;sirenAudio(Math.min(near,WANT.stars>0?rc:rc<70?rc+250:1e9),t);}if(online){remoteCops();remoteGuns(dt);}driftFx(dt);
   if(MOD.rainbow){const h=(t*0.15)%1;paint.color.setHSL(h,0.85,0.5);if(PC&&PC.pm)PC.pm.color.setHSL(h,0.85,0.5);}}
  brokenFrame();if(state!=='menu')wptFrame(meTarget());else WPB.visible=false;if(PM.open&&(++PM.n%6===0))pmDraw();mmFrame(t);featHud(t);radioTick();}
 function remoteGuns(dt){for(const p of peersNow){const g=p.presence.gn;if(!Array.isArray(g)||p.peer===myPeer)continue;const ps=p.presence.ps,pd=p.presence.md==='pass'&&ps?ps.d:p.peer;
@@ -13355,7 +13373,10 @@ function spPlanetTex(kind){
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
 
 /* ---------------- space and Moon scenes ---------------- */
-const SPW={RE:6000,RM:1600,MP:new THREE.Vector3(0,26000,-78000)};
+const SPW={RE:6000,RM:1600,MP:new THREE.Vector3(0,6000,0).addScaledVector(MOONDIR,80000)};
+// each player lands on their own spot so crafts never stack (solo play lands in the middle)
+const spStr=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return h;};
+function moonSpot(peer){if(!peer||!online)return[0,0];const a=hash(spStr(peer)%100000*.013)*Math.PI*2;return[Math.cos(a)*36,Math.sin(a)*36+6];}
 let SPS=null;// built on first use
 function spaceBuild(){
  if(SPS)return SPS;
@@ -13401,7 +13422,7 @@ function spaceBuild(){
  const CR=[];{let s=5;const rr=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<70;i++){const r=6+Math.pow(rr(),2.4)*120,a=rr()*Math.PI*2,d=70+rr()*1000;CR.push([Math.cos(a)*d,Math.sin(a)*d,r,r*(.18+rr()*.1)]);}}
  const moonH=(x,z)=>{let h=1.4*Math.sin(x*.012)*Math.cos(z*.0105)+.7*Math.sin(x*.029+z*.023)+.25*Math.sin(x*.11-z*.07);
   for(const[cx,cz,r,dp]of CR){const dx=x-cx,dz=z-cz,q=(dx*dx+dz*dz)/(r*r);if(q>3.2)continue;const d=Math.sqrt(q);h+=d<1?dp*(d*d-1)+dp*.3:dp*.3*Math.exp(-Math.pow((d-1)/.22,2));}
-  for(const[fx,fz,fr]of[[0,0,45],[150,-190,52]]){const c=Math.hypot(x-fx,z-fz);if(c<fr){const k=clamp((fr-c)/22,0,1);h*=1-k;}}return h;};
+  for(const[fx,fz,fr]of[[0,0,72],[150,-190,52]]){const c=Math.hypot(x-fx,z-fz);if(c<fr){const k=clamp((fr-c)/22,0,1);h*=1-k;}}return h;};
  const mt=spTex(256,256,(c,W,H)=>{const im=c.createImageData(W,H);for(let i=0;i<W*H;i++){const v=150+Math.random()*60;im.data.set([v,v,v,255],i*4);}c.putImageData(im,0,0);});
  mt.wrapS=mt.wrapT=THREE.RepeatWrapping;mt.repeat.set(220,220);
  const tg=new THREE.PlaneGeometry(2600,2600,220,220);tg.rotateX(-Math.PI/2);
@@ -13431,31 +13452,36 @@ function spaceBuild(){
  flag.position.set(-9,moonH(-9,-7),-7);flag.rotation.y=.6;M.add(flag);
  // dust puffs
  const dustM=nowarp(new THREE.SpriteMaterial({map:cloud,color:0xb8b6b0,transparent:true,depthWrite:false,opacity:0}));const dust=[];for(let i=0;i<40;i++){const s=new THREE.Sprite(dustM.clone());s.visible=false;M.add(s);dust.push({s,t:9});}
- // astronaut
- const astro=makeAstronaut(mat);M.add(astro.g);
+ const astro={x:6,z:8,y:0,vy:0,vx:0,vz:0,h:Math.PI,air:false,w:null};
  SPS={cam,S,E,moonM,iss,streaks,sp,sd,NS,M,ME,moonH,astro,dust,mat,craftS:null,craftM:null,flag};
  return SPS;
 }
-function makeAstronaut(mat){
- const g=new THREE.Group(),W=mat(0xf4f4f0,{roughness:.6}),G=mat(0x2a2a2a,{roughness:.5}),V=mat(0xd9a640,{metalness:.9,roughness:.15}),A=mat(0xd7262e),P=mat(0xc9c9c4);
- const m=(geo,mm,x,y,z,par=g)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);par.add(o);return o;};
- const body=new THREE.Group();body.position.y=1.0;g.add(body);
- m(new THREE.CylinderGeometry(.33,.3,.72,14),W,0,.15,0,body);m(new THREE.SphereGeometry(.33,14,10),W,0,.52,0,body).scale.y=.6;
- m(new THREE.CylinderGeometry(.34,.34,.08,14),A,0,.2,0,body);
- m(new THREE.BoxGeometry(.5,.62,.28),P,0,.22,-.3,body);m(new THREE.BoxGeometry(.3,.18,.06),G,0,.25,.33,body);
- const head=new THREE.Group();head.position.y=.82;body.add(head);
- m(new THREE.SphereGeometry(.27,18,14),W,0,0,0,head);const vis=m(new THREE.SphereGeometry(.2,16,12),V,0,.01,.12,head);vis.scale.set(1,.8,.7);
- const limb=(x,y,len,r)=>{const p=new THREE.Group();p.position.set(x,y,0);const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.9,len,10),W);o.position.y=-len/2;p.add(o);const e=new THREE.Mesh(new THREE.SphereGeometry(r*1.15,10,8),G);e.position.y=-len;p.add(e);return p;};
- const aL=limb(-.42,.42,.62,.1),aR=limb(.42,.42,.62,.1);body.add(aL,aR);
- const lL=limb(-.15,-.2,.78,.13),lR=limb(.15,-.2,.78,.13);body.add(lL,lR);
- g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
- return{g,body,head,aL,aR,lL,lR,x:6,z:8,y:0,vy:0,vx:0,vz:0,h:Math.PI,phase:0,air:false};
-}
-// a copy of your jet for space, drawn without the road's curve
-function spaceJet(){const J=buildJetMesh(JET,jetColor(JET)),seen=new Map();
+// your own character in a space suit: the road model, redrawn without the road's curve, with an air pack and a glass bubble
+function suitWalker(col){const w=makeWalker(col,false,true);scene.remove(w.g);const seen=new Map();
+ w.g.traverse(o=>{if(!o.isMesh)return;const f=m=>{if(!m)return m;if(!seen.has(m))seen.set(m,nowarp(m.clone()));return seen.get(m);};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material);o.castShadow=false;});
+ const wm=nowarp(new THREE.MeshStandardMaterial({color:0xf2f2ee,roughness:.5})),am=nowarp(new THREE.MeshStandardMaterial({color:0xd7262e,roughness:.5}));
+ const pack=new THREE.Group();pack.add(new THREE.Mesh(new THREE.BoxGeometry(.4,.52,.2),wm));for(const x of[-.1,.1]){const t=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.46,10),am);t.position.set(x,0,.12);pack.add(t);}
+ w.body.add(pack);w.pack=pack;
+ const bub=new THREE.Mesh(new THREE.SphereGeometry(.24,20,14),nowarp(new THREE.MeshStandardMaterial({color:0xd6ecff,transparent:true,opacity:.26,roughness:.05,metalness:.3,depthWrite:false})));w.body.add(bub);w.bub=bub;
+ w.phase=0;return w;}
+// the pack and bubble follow the posed torso and head
+function suitPose(w){w.g.updateMatrixWorld(true);const t=w.torso,h=w.head;
+ w.pack.position.copy(t.position).add(_spO.set(0,.42,.2).applyEuler(t.rotation));w.pack.rotation.copy(t.rotation);
+ h.geometry.boundingSphere||h.geometry.computeBoundingSphere();w.bub.position.copy(h.geometry.boundingSphere.center).applyEuler(h.rotation).add(h.position);}
+function jetFor(spec,col){const J=buildJetMesh(spec,col),seen=new Map();
  J.g.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;const f=m=>{if(!m)return m;if(!seen.has(m))seen.set(m,nowarp(m.clone()));return seen.get(m);};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material);});
  if(J.ck)J.ck.visible=false;if(J.body)J.body.visible=true;if(J.setGear)J.setGear(0);if(J.ms)J.ms.forEach(m=>m.visible=false);return J;}
-
+// crafts as they look flying in space and parked on the Moon (yours and other players')
+function spaceCraft(W,kind,spec,col){const holder=new THREE.Group(),inner=new THREE.Group();holder.add(inner);
+ if(kind==='j'&&spec){const J=jetFor(spec,col);inner.add(J.g);return{g:holder,inner,J,len:spec.liner?spec.len*spec.sc:spec.len};}
+ const R=makeRocket(W.mat,0xd7262e);R.low.visible=false;R.top.position.y=-12;R.g.rotation.x=-Math.PI/2;inner.add(R.g);return{g:holder,inner,R,len:30};}
+function moonCraft(W,kind,spec,col){const g=new THREE.Group();
+ if(kind==='j'&&spec){const J=jetFor(spec,col);if(J.setGear)J.setGear(1);g.add(J.g);J.g.position.y=spec.gearH||1.6;return{g,J};}
+ const R=makeRocket(W.mat,0xd7262e);R.low.visible=false;R.top.position.y=0;R.g.position.y=4.5;g.add(R.g);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,t0=new THREE.Vector3(Math.cos(a)*2.9,7.5,Math.sin(a)*2.9),f0=new THREE.Vector3(Math.cos(a)*5,.2,Math.sin(a)*5),dv=f0.clone().sub(t0);
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,dv.length(),8),W.mat(0x9aa1a8,{metalness:.6}));leg.position.copy(t0).addScaledVector(dv,.5);leg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dv.normalize());g.add(leg);
+  const foot=new THREE.Mesh(new THREE.CylinderGeometry(.7,.8,.25,12),W.mat(0x9aa1a8));foot.position.set(Math.cos(a)*5,.12,Math.sin(a)*5);g.add(foot);}
+ return{g,R};}
 /* ---------------- UI ---------------- */
 const SPUI=(()=>{const el=document.createElement('div');el.id='spUI';
  el.innerHTML='<div id="spInfo"><b></b><span></span></div><div id="spHelp"></div><button type="button" id="spAct"></button><div id="spBtns"><button type="button" id="spB1"></button><button type="button" id="spB2"></button></div>';
@@ -13474,6 +13500,7 @@ function spaceWorld(dt){
  const me=state==='menu'?{s:B.s,x:B.x}:meTarget(),a=spcBase(me.s),near=Math.abs(me.s-(a+SPX.PL))<3200;
  SPC.g.visible=near;if(near)SPC.g.position.set(0,0,-a);
  SPC.lampM.emissiveIntensity=.3+NIGHT*2.2;
+ spaceSky();
  if(state!=='play'||!dt)return;
  const l=me.s-a;
  if(!JET&&l>SPX.GATE-900&&l<SPX.GATE-500&&SPACE.hint!==a){SPACE.hint=a;pop('Space Station ahead','Stop by the gate on the right to fly a rocket to the Moon');}
@@ -13497,12 +13524,10 @@ function spaceFromJet(){
 function spaceFlightStart(from){
  const W=spaceBuild();
  if(W.craftS){W.S.remove(W.craftS.g);W.craftS=null;}
- const holder=new THREE.Group(),inner=new THREE.Group();holder.add(inner);
- let C;if(SPACE.craft==='jet'){const J=spaceJet();inner.add(J.g);C={g:holder,inner,J,len:JET.liner?JET.len*JET.sc:JET.len};}
- else{const R=makeRocket(W.mat,0xd7262e);R.low.visible=false;R.top.position.y=-12;R.g.rotation.x=-Math.PI/2;inner.add(R.g);C={g:holder,inner,R,len:30};}
- W.S.add(holder);W.craftS=C;
+ const C=SPACE.craft==='jet'?spaceCraft(W,'j',JET,jetColor(JET)):spaceCraft(W,'r');
+ W.S.add(C.g);W.craftS=C;
  SPACE.phase='space';SPACE.t=0;SPACE.v=from==='earth'?260:220;SPACE.auto=SPACE.craft==='rocket';SPACE.target=from==='earth'?'moon':'earth';
- if(from==='earth'){SPACE.P.set(0,SPW.RE+(SPACE.craft==='rocket'?40:130),0);SPACE.Q.setFromEuler(new THREE.Euler(SPACE.craft==='rocket'?Math.PI/2:.5,0,0));}
+ if(from==='earth'){SPACE.P.set(0,SPW.RE+(SPACE.craft==='rocket'?40:130),0);if(SPACE.craft==='jet'&&JS)SPACE.Q.copy(JS.Q);else SPACE.Q.setFromEuler(new THREE.Euler(Math.PI/2,0,0));}
  else{const up=SPN.set(0,0,0).sub(SPW.MP).normalize();SPACE.P.copy(SPW.MP).addScaledVector(up,SPW.RM+160);SPQ.setFromUnitVectors(SPN2.set(0,0,-1),up);SPACE.Q.copy(SPQ);}
  SPACE.Qc.copy(SPACE.Q);SPACE.look.yaw=SPACE.look.pitch=0;
 }
@@ -13535,6 +13560,7 @@ function spaceFrame(dt){
  if(SPACE.fade>0&&d)SPACE.fade=Math.max(0,SPACE.fade-d*1.1);
  if(SPACE.phase==='space')spaceFly(W,d);
  else if(SPACE.phase==='moon'||SPACE.phase==='moonLaunch')moonWalk(W,d);
+ try{spaceRemotes(W,dt);}catch(e){gameErr('space players',e);}
  renderer.render(SPACE.phase==='space'?W.S:W.M,c);
 }
 function spaceFly(W,dt){
@@ -13597,26 +13623,22 @@ const _spF=new THREE.Vector3(),_spO=new THREE.Vector3(),_spX=new THREE.Vector3(1
 function moonArrive(){
  const W=spaceBuild();SPACE.phase='moon';SPACE.t=0;SPACE.fade=1;SPACE.fadeCol='#000';SPACE.landed=true;SPACE.skip=false;
  if(W.craftM){W.M.remove(W.craftM.g);W.craftM=null;}
- const g=new THREE.Group();let C;
- if(SPACE.craft==='rocket'){const R=makeRocket(W.mat,0xd7262e);R.low.visible=false;R.top.position.y=0;R.g.position.y=4.5;g.add(R.g);
-  // landing legs
-  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,t0=new THREE.Vector3(Math.cos(a)*2.9,7.5,Math.sin(a)*2.9),f0=new THREE.Vector3(Math.cos(a)*5,.2,Math.sin(a)*5),dv=f0.clone().sub(t0);
-   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,dv.length(),8),W.mat(0x9aa1a8,{metalness:.6}));leg.position.copy(t0).addScaledVector(dv,.5);leg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dv.normalize());g.add(leg);
-   const foot=new THREE.Mesh(new THREE.CylinderGeometry(.7,.8,.25,12),W.mat(0x9aa1a8));foot.position.set(Math.cos(a)*5,.12,Math.sin(a)*5);g.add(foot);}
-  C={g,R,h:34};}
- else{const J=spaceJet();if(J.setGear)J.setGear(1);g.add(J.g);J.g.position.y=JET.gearH||1.6;C={g,J,h:6};}
- g.position.set(0,W.moonH(0,0),0);g.rotation.y=.4;W.M.add(g);W.craftM=C;
- const A=W.astro;A.x=7;A.z=9;A.y=W.moonH(A.x,A.z);A.vx=A.vz=A.vy=0;A.h=Math.PI*.9;A.g.visible=true;SPACE.look.yaw=A.h+Math.PI;SPACE.look.pitch=-.18;
+ const C=SPACE.craft==='jet'?moonCraft(W,'j',JET,jetColor(JET)):moonCraft(W,'r');
+ const [sx,sz]=moonSpot(myPeer);SPACE.spot=[sx,sz];
+ C.g.position.set(sx,W.moonH(sx,sz),sz);C.g.rotation.y=.4;W.M.add(C.g);W.craftM=C;
+ const A=W.astro;if(A.w)W.M.remove(A.w.g);A.w=suitWalker(vehColor());W.M.add(A.w.g);
+ A.x=sx+7;A.z=sz+9;A.y=W.moonH(A.x,A.z);A.vx=A.vz=A.vy=0;A.h=Math.PI*.9;SPACE.look.yaw=A.h+Math.PI;SPACE.look.pitch=-.18;
  pop('Welcome to the Moon','You landed '+(SPACE.craft==='rocket'?'the rocket':'your jet')+' · gravity is one sixth of Earth\'s');
  B.score=(B.score||0)+5000;
 }
 function moonWalk(W,dt){
  const A=W.astro,L=SPACE.look,C=W.craftM;SPACE.t+=dt;
  if(SPACE.phase==='moonLaunch'){
-  const t=SPACE.t,up=Math.max(0,t-1.2);C.g.position.y=W.moonH(0,0)+.5*9*up*up;
+  if(A.w)A.w.g.visible=false;
+  const t=SPACE.t,up=Math.max(0,t-1.2),[sx,sz]=SPACE.spot;C.g.position.y=W.moonH(sx,sz)+.5*9*up*up;
   if(C.R)flameFx(C.R,[C.R.fTop],t,t<1.2?.4:1);
   if(C.J&&C.J.ab)C.J.ab.forEach(o=>{o.visible=true;o.scale.set(1.2,2.2,1.2);});
-  if(t>1.2&&dt)for(const p of W.dust)if(p.t>1.6&&Math.random()<.3){p.t=0;p.s.visible=true;p.s.position.set(rnd(10),W.moonH(0,0)+.5,rnd(10));p.v=[rnd(14),1+Math.random()*2,rnd(14)];break;}
+  if(t>1.2&&dt)for(const p of W.dust)if(p.t>1.6&&Math.random()<.3){p.t=0;p.s.visible=true;p.s.position.set(sx+rnd(10),W.moonH(sx,sz)+.5,sz+rnd(10));p.v=[rnd(14),1+Math.random()*2,rnd(14)];break;}
   if(t>3.6)SPACE.fade=Math.min(1,(t-3.6)/.8),SPACE.fadeCol='#000';
   if(t>4.5){spaceFlightStart('moon');SPACE.fade=1;}
  }else{
@@ -13627,15 +13649,14 @@ function moonWalk(W,dt){
   if(mag>.05)A.h=Math.atan2(A.vx,A.vz);
   A.x=clamp(A.x+A.vx*dt,-1200,1200);A.z=clamp(A.z+A.vz*dt,-1200,1200);
   // bump into the craft and the station domes
-  for(const[ox,oz,r]of[[0,0,SPACE.craft==='rocket'?4.2:3],[150,-180,9.6],[170,-176,6.6],[132,-174,6.6]]){const dx=A.x-ox,dz=A.z-oz,dd=Math.hypot(dx,dz);if(dd<r){A.x=ox+dx/dd*r;A.z=oz+dz/dd*r;}}
+  for(const[ox,oz,r]of[[SPACE.spot[0],SPACE.spot[1],SPACE.craft==='rocket'?4.2:3],[150,-180,9.6],[170,-176,6.6],[132,-174,6.6]]){const dx=A.x-ox,dz=A.z-oz,dd=Math.hypot(dx,dz);if(dd<r){A.x=ox+dx/dd*r;A.z=oz+dz/dd*r;}}
   const gy=W.moonH(A.x,A.z);A.vy-=1.62*dt;A.y+=A.vy*dt;
   if(A.y<=gy){if(A.air&&A.vy<-1.2)puff(W,A.x,gy,A.z,3);A.y=gy;A.vy=0;A.air=false;}else if(A.y>gy+.05)A.air=true;
   // hop while you walk: the classic moon bounce
   if(!A.air&&mag>.2&&dt){A.hop=(A.hop||0)+dt*(run?2.4:1.7);if(A.hop>1){A.hop=0;A.vy=run?1.4:.9;A.air=true;if(Math.random()<.6)puff(W,A.x,gy,A.z,1);}}
   // pose
-  A.g.position.set(A.x,A.y,A.z);A.g.rotation.y=A.h;A.phase+=dt*(A.air?2:Math.hypot(A.vx,A.vz)*2.2);
-  const sw=A.air?.35:Math.sin(A.phase)*.6*Math.min(1,Math.hypot(A.vx,A.vz)/2);A.lL.rotation.x=sw;A.lR.rotation.x=-sw;A.aL.rotation.x=-sw*.8;A.aR.rotation.x=sw*.8;A.aL.rotation.z=-.25;A.aR.rotation.z=.25;
-  A.body.rotation.x=A.air?-.12:.05;
+  const w=A.w,spd=Math.hypot(A.vx,A.vz);w.g.position.set(A.x,A.y,A.z);w.g.rotation.set(0,A.h+Math.PI,0);w.phase+=spd*dt*(spd>3.5?2.6:3.3);
+  posePlayer(w,A.air?Math.min(spd,1.2):spd,0,1,0,null);w.body.rotation.set(A.air?-.12:0,0,0);suitPose(w);
  }
  // dust
  for(const p of W.dust){if(!p.s.visible)continue;p.t+=dt;p.s.position.x+=p.v[0]*dt;p.s.position.y+=p.v[1]*dt;p.s.position.z+=p.v[2]*dt;p.v[1]-=1.62*dt;const k=p.t/1.6;p.s.material.opacity=.5*(1-k);p.s.scale.setScalar(.6+k*2.4);if(k>=1)p.s.visible=false;}
@@ -13644,9 +13665,9 @@ function moonWalk(W,dt){
  const cam=W.cam,tgt=_spO.set(A.x,A.y+1.55,A.z),dist=SPACE.phase==='moonLaunch'?22:5.8;
  const pc=Math.cos(L.pitch),ox=Math.sin(L.yaw)*pc*dist,oz=Math.cos(L.yaw)*pc*dist,oy=-Math.sin(L.pitch)*dist;
  cam.position.set(tgt.x+ox,tgt.y+oy,tgt.z+oz);const gy2=W.moonH(cam.position.x,cam.position.z)+.4;if(cam.position.y<gy2)cam.position.y=gy2;
- cam.up.set(0,1,0);if(SPACE.phase==='moonLaunch'){cam.lookAt(0,C.g.position.y+12,0);}else cam.lookAt(tgt);
+ cam.up.set(0,1,0);if(SPACE.phase==='moonLaunch'){cam.lookAt(SPACE.spot[0],C.g.position.y+12,SPACE.spot[1]);}else cam.lookAt(tgt);
  // prompts
- const dC=Math.hypot(A.x,A.z),nearC=dC<(SPACE.craft==='rocket'?10:12);
+ const dC=Math.hypot(A.x-SPACE.spot[0],A.z-SPACE.spot[1]),nearC=dC<(SPACE.craft==='rocket'?10:12);
  spSet('title','THE MOON');
  spSet('sub',SPACE.phase==='moonLaunch'?'Lift-off':nearC?(SPACE.craft==='rocket'?'Your rocket':'Your '+JET.name):'Gravity 1/6 · '+(SPACE.craft==='rocket'?'rocket':'jet')+' '+Math.round(dC)+' m');
  spSet('act',SPACE.phase==='moonLaunch'?'':nearC?(SPACE.craft==='rocket'?'FLY HOME':'TAKE OFF'):'');
@@ -13665,14 +13686,14 @@ function spaceAction(){
   if(SPACE.target==='moon'&&altM<900){moonArrive();return;}
   if(altE<900&&(SPACE.target==='earth'||SPACE.t>10)){spaceHome();return;}
   SPACE.auto=!SPACE.auto;pop(SPACE.auto?'Autopilot on':'Autopilot off',SPACE.auto?(SPACE.target==='moon'?'Heading for the Moon':'Heading home to Earth'):'');return;}
- if(SPACE.phase==='moon'&&W){const A=W.astro;if(Math.hypot(A.x,A.z)<(SPACE.craft==='rocket'?10:12)){SPACE.phase='moonLaunch';SPACE.t=0;A.g.visible=true;SPACE.look.pitch=-.35;}}
+ if(SPACE.phase==='moon'&&W){const A=W.astro;if(Math.hypot(A.x-SPACE.spot[0],A.z-SPACE.spot[1])<(SPACE.craft==='rocket'?10:12)){SPACE.phase='moonLaunch';SPACE.t=0;SPACE.look.pitch=-.35;}}
 }
 // back on Earth: rockets come down at the Space Station, jets drop back into the sky where they left
 function spaceHome(){
  const W=SPS;SPACE.fade=1;SPACE.fadeCol='#fff';
  if(W&&W.craftS){W.S.remove(W.craftS.g);W.craftS=null;}if(W&&W.craftM){W.M.remove(W.craftM.g);W.craftM=null;}
  const craft=SPACE.craft,went=SPACE.landed;
- spaceLeave();
+ spDropAll();spaceLeave();
  if(craft==='jet'&&JET&&JS){const f=_spF.set(0,0,-1).applyQuaternion(JS.Q);f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();const yaw=Math.atan2(-f.x,-f.z);
   JS.Q.setFromEuler(new THREE.Euler(-.12,yaw,0,'YXZ'));JS.P.y=Math.min(JS.P.y,1780);JS.v=Math.max(JS.v||0,170);JS.vy=0;JS.pr=JS.rr=0;JS.ground=false;}
  pop(went?'Welcome home':'Back on Earth',went?'Moon landing +5,000':'');
@@ -13681,10 +13702,10 @@ function spaceLeave(){
  SPACE.on=false;SPACE.phase='';state='play';document.body.classList.remove('inspace');clearInput();for(const k in keys)keys[k]=false;camS.ok=false;passKey='update';
  SPC.R.g.position.y=2.5;flameFx(SPC.R,[],0);SPC.puffs.forEach(p=>p.s.visible=false);SPACE.skip=false;SPUI.c={};if(document.pointerLockElement===renderer.domElement)document.exitPointerLock?.();
 }
-function spaceAbort(){if(!SPACE.on)return;const W=SPS;if(W&&W.craftS){W.S.remove(W.craftS.g);W.craftS=null;}if(W&&W.craftM){W.M.remove(W.craftM.g);W.craftM=null;}spaceLeave();}
+function spaceAbort(){spDropAll();if(!SPACE.on)return;const W=SPS;if(W&&W.craftS){W.S.remove(W.craftS.g);W.craftS=null;}if(W&&W.craftM){W.M.remove(W.craftM.g);W.craftM=null;}spaceLeave();}
 function spaceUI(){SPUI.fade.style.opacity=SPACE.on?SPACE.fade.toFixed(3):0;if(SPUI.fade.style.background!==SPACE.fadeCol)SPUI.fade.style.background=SPACE.fadeCol;}
 // engine sounds: quiet in space, a rumble at lift-off
-function spaceAudio(){if(!au||!SPACE.on)return;const t=AC.currentTime,lift=SPACE.phase==='launch'&&SPACE.t>2.4||SPACE.phase==='moonLaunch'&&SPACE.t>1;
+function spaceAudio(){if(!au||!SPACE.on)return;const t=AC.currentTime;if(SIR&&SPACE.phase!=='launch'){SIR.g.gain.setTargetAtTime(0,t,.1);SIR.rg.gain.setTargetAtTime(0,t,.1);}const lift=SPACE.phase==='launch'&&SPACE.t>2.4||SPACE.phase==='moonLaunch'&&SPACE.t>1;
  au.eg.gain.setTargetAtTime(SPACE.phase==='space'?.012+clamp(SPACE.v/9500,0,1)*.02:0,t,.1);
  au.wind.gain.setTargetAtTime(paused?0:lift?.55:0,t,.15);
  for(const k of['screech','grind','scrape'])if(au[k]?.gain)au[k].gain.setTargetAtTime(0,t,.05);}
@@ -13704,6 +13725,113 @@ addEventListener('keydown',e=>{
   if(document.pointerLockElement===cv&&e.pointerType==='mouse'){L.yaw-=e.movementX*.0026;L.pitch=clamp(L.pitch-e.movementY*.0022,-1.2,.5);return;}
   if(L.id!==e.pointerId)return;const dx=e.clientX-L.x,dy=e.clientY-L.y;L.x=e.clientX;L.y=e.clientY;L.yaw-=dx*.006;L.pitch=clamp(L.pitch-dy*.005,-1.2,.6);});
  const up=e=>{if(SPACE.look.id===e.pointerId)SPACE.look.id=null;};listen(cv,'pointerup',up);listen(cv,'pointercancel',up);}
+
+/* ---------------- space with friends ----------------
+   While you're away your presence says where you are: flying (position, rotation, speed) or on the Moon
+   (where you stand and which way you face). Everyone draws everyone else in their own space and Moon. */
+function spacePacket(){const r=Math.round,A=SPS&&SPS.astro,o={ph:{launch:'L',space:'s',moon:'m',moonLaunch:'u'}[SPACE.phase]||'L',c:SPACE.craft==='jet'?'j':'r',b:SPACE.craft==='jet'&&JET?curId():null};
+ if(SPACE.phase==='space'){o.p=[r(SPACE.P.x),r(SPACE.P.y),r(SPACE.P.z)];o.q=[r(SPACE.Q.x*1000),r(SPACE.Q.y*1000),r(SPACE.Q.z*1000),r(SPACE.Q.w*1000)];o.v=r(SPACE.v);}
+ else if(A&&(SPACE.phase==='moon'||SPACE.phase==='moonLaunch')){o.a=[r(A.x*10),r(A.y*100),r(A.z*10),r(A.h*1000),r(Math.hypot(A.vx,A.vz)*100),A.air?1:0];o.t=r(SPACE.t*10);}
+ return o;}
+const SPR=new Map();
+function spDrop(k){const R=SPR.get(k);if(!R)return;R.scene.remove(R.craft.g);if(R.walker)R.scene.remove(R.walker.g);SPR.delete(k);}
+function spDropAll(){for(const k of [...SPR.keys()])spDrop(k);const el=document.getElementById('sptags');if(el)el.textContent='';SPT.clear();}
+function spaceRemotes(W,dt){
+ const seen=new Set(),inSpace=SPACE.phase==='space',scn=inSpace?W.S:W.M,tags=[],now=performance.now();
+ if(online&&netConn)for(const p of peersNow){
+  const pr=p.presence,x=pr&&pr.sx;if(!x||pr.md!=='space'||p.peer===myPeer||x.ph==='L')continue;
+  const onMoon=x.ph==='m'||x.ph==='u';if(onMoon===inSpace)continue;
+  const col=/^#[0-9a-f]{6}$/i.test(pr.c)?pr.c:'#d7262e',spec=x.c==='j'?JETSPEC[x.b]:null,key=(spec?'j'+x.b:'r')+col+(onMoon?'m':'s');
+  let R=SPR.get(p.peer);if(R&&R.key!==key){spDrop(p.peer);R=null;}
+  if(!R){R={key,scene:scn,craft:onMoon?moonCraft(W,spec?'j':'r',spec,col):spaceCraft(W,spec?'j':'r',spec,col),walker:onMoon?suitWalker(col):null,P:new THREE.Vector3(),V:new THREE.Vector3(),Q:new THREE.Quaternion(),last:null,ts:0,fresh:true};
+   scn.add(R.craft.g);if(R.walker)scn.add(R.walker.g);SPR.set(p.peer,R);}
+  seen.add(p.peer);
+  if(!onMoon){if(!Array.isArray(x.p)||!Array.isArray(x.q))continue;
+   const P=_spN3.set(x.p[0],x.p[1],x.p[2]);
+   if(!R.last||!R.last.equals(P)){if(R.last){R.V.copy(P).sub(R.last).divideScalar(Math.max(.03,(now-R.ts)/1000));}R.last=(R.last||new THREE.Vector3()).copy(P);R.ts=now;}
+   const want=_spN4.copy(R.last).addScaledVector(R.V,Math.min(.4,(now-R.ts)/1000));
+   if(R.fresh||R.P.distanceTo(want)>4000)R.P.copy(want);else R.P.lerp(want,Math.min(1,dt*10));
+   const q=_spQ2.set(x.q[0],x.q[1],x.q[2],x.q[3]).normalize();if(R.fresh)R.Q.copy(q);else R.Q.slerp(q,Math.min(1,dt*8));R.fresh=false;
+   R.craft.g.position.copy(R.P);R.craft.g.quaternion.copy(R.Q);
+   const thr=clamp((x.v||0)/9500,0,1);
+   if(R.craft.R)flameFx(R.craft.R,[R.craft.R.fTop],SPACE.t,.5+thr*.9);
+   if(R.craft.J&&R.craft.J.ab)R.craft.J.ab.forEach(o=>{o.visible=true;o.scale.set(.8+thr*.5,.7+thr*1.4,.8+thr*.5);});
+   tags.push([p,R.P,(x.v||0)]);
+  }else{
+   const [sx,sz]=moonSpot(p.peer),cy=W.moonH(sx,sz);let lift=0;if(x.ph==='u'){const up=Math.max(0,(x.t||0)/10-1.2);lift=.5*9*up*up;}
+   R.craft.g.position.set(sx,cy+lift,sz);R.craft.g.rotation.y=.4;
+   if(R.craft.R)flameFx(R.craft.R,x.ph==='u'&&lift>0?[R.craft.R.fTop]:[],SPACE.t,1);
+   const a=x.a,w=R.walker;w.g.visible=x.ph==='m'&&!!a;
+   if(a){const tx=a[0]/10,ty=a[1]/100,tz=a[2]/10;if(R.fresh||Math.hypot(tx-R.P.x,tz-R.P.z)>25)R.P.set(tx,ty,tz);else{const k=Math.min(1,dt*10);R.P.x+=(tx-R.P.x)*k;R.P.y+=(ty-R.P.y)*k;R.P.z+=(tz-R.P.z)*k;}R.fresh=false;
+    const spd=a[4]/100;w.g.position.copy(R.P);w.g.rotation.set(0,a[3]/1000+Math.PI,0);w.phase+=spd*dt*(spd>3.5?2.6:3.3);posePlayer(w,a[5]?Math.min(spd,1.2):spd,0,1,0,null);w.body.rotation.set(a[5]?-.12:0,0,0);suitPose(w);
+    if(w.g.visible)tags.push([p,R.P.clone().setY(R.P.y+2.3),-1]);}
+  }
+ }
+ for(const k of [...SPR.keys()])if(!seen.has(k))spDrop(k);
+ spTags(W.cam,tags);
+}
+const _spN3=new THREE.Vector3(),_spN4=new THREE.Vector3(),_spQ2=new THREE.Quaternion(),_spV=new THREE.Vector3(),SPT=new Map();
+// name tags in space and on the Moon, pinned to the screen edge when someone is out of view
+function spTags(cam,list){
+ let el=document.getElementById('sptags');if(!el){el=document.createElement('div');el.id='sptags';SPUI.el.appendChild(el);}
+ const W=innerWidth,H=innerHeight,m=isTouch?26:34,seen=new Set(),me=SPACE.phase==='space'?SPACE.P:SPS?_spN4.set(SPS.astro.x,SPS.astro.y,SPS.astro.z):SPACE.P;
+ cam.updateMatrixWorld();
+ for(const[p,pos,spd]of list){
+  let t=SPT.get(p.peer);if(!t){const e=document.createElement('div');e.className='ptag';e.innerHTML='<b></b><i></i><span></span><em></em>';el.appendChild(e);t={e,b:e.firstChild,i:e.children[1],n:e.children[2],d:e.children[3],txt:'',dt:'',on:null};SPT.set(p.peer,t);}
+  seen.add(p.peer);
+  const d=pos.distanceTo(me),name=nameOf(p),col=/^#[0-9a-f]{6}$/i.test(p.presence.c)?p.presence.c:'#d7262e';
+  const dist=spd<0?(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'):Math.round(d*4.9).toLocaleString()+' km';
+  if(t.txt!==name){t.txt=name;t.n.textContent=name;t.i.style.background=col;}if(t.dt!==dist){t.dt=dist;t.d.textContent=dist;}
+  const v=_spV.copy(pos).applyMatrix4(cam.matrixWorldInverse),behind=v.z>-.1,cx=v.x,cy=v.y;let on=false,x=0,y=0;
+  if(!behind){v.applyMatrix4(cam.projectionMatrix);x=(v.x+1)/2*W;y=(1-v.y)/2*H;on=x>m&&x<W-m&&y>m&&y<H-m;}
+  if(t.on!==on){t.on=on;t.e.classList.toggle('off',!on);}
+  if(on){t.e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;}
+  else{let dx=cx,dy=cy;if(Math.hypot(dx,dy)<1e-3)dy=-1;const L=Math.hypot(dx,dy);dx/=L;dy/=L;const bw=t.e.offsetWidth/2,bh=t.e.offsetHeight/2,k=Math.min((W/2-m-bw)/Math.max(Math.abs(dx),1e-4),(H/2-m-bh)/Math.max(Math.abs(dy),1e-4));
+   t.e.style.transform=`translate(${(W/2+dx*k).toFixed(1)}px,${(H/2-dy*k).toFixed(1)}px) translate(-50%,-50%)`;t.b.style.transform=`rotate(${Math.atan2(dx,dy).toFixed(3)}rad) translateY(${(-(Math.abs(dx)*(bw+4)+Math.abs(dy)*(bh+4))).toFixed(1)}px)`;}
+ }
+ for(const[k,t]of SPT)if(!seen.has(k)){t.e.remove();SPT.delete(k);}
+}
+
+/* ---------------- room news: launches, Moon landings and wanted posters ---------------- */
+const RNEWS=new Map();let myStarsSeen=0;
+const WCARD=(()=>{const e=document.createElement('div');e.id='wcard';e.hidden=true;e.innerHTML='<div class="wh">WANTED</div><div class="wb"><i></i><div><b></b><span></span><em></em><small></small></div></div>';document.body.appendChild(e);return e;})();
+let wcardT=0;
+function wantedCard(name,col,stars,why,me){
+ const q=s=>WCARD.querySelector(s);WCARD.classList.toggle('me',!!me);q('.wh').textContent=me?'YOU ARE WANTED':'WANTED';
+ const i=q('i');i.style.background=col;i.textContent=(name||'?').trim().charAt(0).toUpperCase();
+ q('b').textContent=me?'You · '+name:name;q('span').textContent='★'.repeat(stars)+'☆'.repeat(Math.max(0,5-stars));
+ q('em').textContent=why?'Crime: '+why:'Crime: causing trouble';q('small').textContent=me?'Police are coming for you':'Reward $'+(stars*5000).toLocaleString()+' · police are chasing';
+ WCARD.hidden=false;WCARD.classList.remove('go');void WCARD.offsetWidth;WCARD.classList.add('go');wcardT=performance.now()+6500;}
+function roomNews(){
+ if(wcardT&&performance.now()>wcardT){WCARD.hidden=true;wcardT=0;}
+ if(state==='menu'){RNEWS.clear();myStarsSeen=0;return;}
+ if(WANT.stars>myStarsSeen&&online){wantedCard(myName||'Rider',vehColor(),WANT.stars,WANT.why,true);}myStarsSeen=WANT.stars;
+ if(!online||!netConn)return;
+ const seen=new Set();
+ for(const p of peersNow){const pr=p.presence;if(!pr||p.peer===myPeer)continue;seen.add(p.peer);
+  const o=RNEWS.get(p.peer),name=nameOf(p),ph=pr.sx?.ph||'',wl=pr.wl|0,md=pr.md;
+  if(o){
+   if(md==='space'&&o.md!=='space')pop(name+' launched into space','Find them up there: '+(isTouch?'tap LAUNCH':'G')+' at a Space Station, or climb past 1,900 m in a jet');
+   else if(md==='space'&&ph==='m'&&o.ph!=='m'&&o.ph!=='u')pop(name+' landed on the Moon','');
+   else if(md!=='space'&&o.md==='space'&&(md==='ride'||md==='walk'))pop(name+' is back on Earth','');
+   if(wl>o.wl)wantedCard(name,/^#[0-9a-f]{6}$/i.test(pr.c)?pr.c:'#d7262e',wl,pr.wy,false);
+   else if(wl===0&&o.wl>0)pop(name+' lost the police','');
+  }
+  RNEWS.set(p.peer,{md,ph,wl});}
+ for(const k of [...RNEWS.keys()])if(!seen.has(k))RNEWS.delete(k);
+}
+
+/* ---------------- climbing out of the sky: darker blue, stars, and the Moon even by day ---------------- */
+const _spCol=new THREE.Color();
+function spaceSky(){
+ const U=sky.material.uniforms,alt=state==='menu'?0:Math.max(0,camera.position.y),k=clamp((alt-450)/1350,0,1);
+ if(k>0){if(!SPACE.skyBase)SPACE.skyBase={top:U.top.value.clone(),mid:U.mid.value.clone(),bot:U.bot.value.clone()};const b=SPACE.skyBase;
+  U.top.value.copy(b.top).lerp(_spCol.set(0x01030c),k);U.mid.value.copy(b.mid).lerp(_spCol.set(0x0b1a3a),k*.9);U.bot.value.copy(b.bot).lerp(_spCol.set(0x3d5f92),k*.55);
+  if(k>.25){stars.visible=true;SPACE.starsOn=true;}}
+ else if(SPACE.skyBase){const b=SPACE.skyBase;U.top.value.copy(b.top);U.mid.value.copy(b.mid);U.bot.value.copy(b.bot);SPACE.skyBase=null;}
+ if(k<=.25&&SPACE.starsOn){SPACE.starsOn=false;stars.visible=NIGHT>=1;}
+ if(state!=='menu'){if(NIGHT<1||k>0){moon.visible=true;moon.material.opacity=NIGHT>=1?.9:.5+.4*k;}const ms=230*(1+k*2.2);moon.scale.set(ms,ms,1);}
+}
 
 /* Player tags: every online player's name and distance, drawn over the world so you can always see
    where everyone is, through buildings and at any range. Players off screen get a tag on the edge with an arrow. */
@@ -13733,7 +13861,8 @@ function ptagFrame(){
    if(!t){const e=document.createElement('div');e.className='ptag';e.innerHTML='<b></b><i></i><span></span><em></em>';PTAG.el.appendChild(e);t={e,b:e.firstChild,i:e.children[1],n:e.children[2],d:e.children[3],txt:'',dt:'',col:'',on:null};PTAG.tags.set(p.peer,t);}
    seen.add(p.peer);
    const name=nameOf(p),col=/^#[0-9a-f]{6}$/i.test(pr.c)?pr.c:'#d7262e',dist=d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';
-   if(t.txt!==name){t.txt=name;t.n.textContent=name;}
+   const wl=pr.wl|0,label=wl>0?name+'  '+'★'.repeat(Math.min(5,wl)):name;
+   if(t.txt!==label){t.txt=label;t.n.textContent=label;t.e.classList.toggle('wanted',wl>0);}
    if(t.dt!==dist){t.dt=dist;t.d.textContent=dist;}
    if(t.col!==col){t.col=col;t.i.style.background=col;}
    if(t.on!==on){t.on=on;t.e.classList.toggle('off',!on);}
@@ -13757,7 +13886,8 @@ function frame(now){
  requestAnimationFrame(frame);lastFrameAt=performance.now();
  autoScale(now-lastT);
  const dt=clamp((now-lastT)/1000,.0001,.05)*(MOD.slowmo?0.4:1);lastT=now;
- if(SPACE.on&&SPACE.phase!=='launch'){try{spaceFrame(dt);}catch(e){gameErr('space',e);}try{netStep(paused?0:dt);}catch(e){gameErr('online',e);}try{audio();spaceAudio();}catch(e){gameErr('audio',e);}spaceUI();return;}
+ try{roomNews();}catch(e){gameErr('news',e);}
+ if(SPACE.on&&SPACE.phase!=='launch'){if(online&&iHost&&!mirror&&!paused){T+=dt;try{updateTraffic(dt,T);}catch(e){gameErr('traffic',e);}}try{spaceFrame(dt);}catch(e){gameErr('space',e);}try{netStep(paused?0:dt);}catch(e){gameErr('online',e);}try{audio();spaceAudio();}catch(e){gameErr('audio',e);}spaceUI();return;}
  // every stage is fenced off, so one bug can never stop the others (above all the online sync)
  mouseFocus(false);
  try{skyline.frame();}catch(e){gameErr("skyline",e);}
