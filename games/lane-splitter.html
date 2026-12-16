@@ -39,6 +39,17 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
+#respawn{position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;pointer-events:none;background:radial-gradient(ellipse at center,rgba(0,0,0,.05) 30%,rgba(0,0,0,.62) 100%);text-align:center;color:#fff}
+#respawn[hidden]{display:none}
+#respawn h2{margin:0;font:800 clamp(64px,13vw,150px)/.9 "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:.04em;text-shadow:0 6px 0 rgba(0,0,0,.5),0 0 40px rgba(0,0,0,.5);animation:rspIn .7s cubic-bezier(.2,1.2,.3,1)}
+#respawn.wasted h2{color:#d92a1f}#respawn.busted h2{color:#3e8bff}#respawn.crashed h2{color:#f1f1ec}
+#respawn .why{margin:4px 0 0;font:600 18px Barlow,Arial,sans-serif;text-shadow:0 2px 6px #000;max-width:min(560px,90vw)}
+#respawn .next{margin:2px 0 8px;font:600 14px Barlow,Arial,sans-serif;opacity:.82;text-shadow:0 2px 6px #000}
+#respawn .btns{display:flex;gap:10px;pointer-events:auto}
+#respawn button{border:0;border-radius:999px;padding:11px 20px;font:800 14px Barlow,Arial,sans-serif;cursor:pointer}
+#respawn button.go{background:#d4ff3a;color:#111}#respawn button.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35)}
+@keyframes rspIn{from{transform:scale(1.6);opacity:0;letter-spacing:.3em}to{transform:none;opacity:1}}
+body.downed canvas{filter:grayscale(.85) contrast(1.08) brightness(.9);transition:filter .6s}
 #apeBtn{position:absolute;right:var(--safeR,18px);top:46%;pointer-events:auto;border:2px solid #ff4a2e;border-radius:16px;background:rgba(30,12,10,.78);color:#fff;padding:9px 14px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);touch-action:none}
 #apeBtn[hidden]{display:none}
 #apeBtn b{font:800 17px "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:.08em;color:#ffb3a6}
@@ -4012,7 +4023,7 @@ function carGears(dt){const N=NG,vt=VMAX;let g=Math.min(B.gear,N-1);
  let rpm=REDLINE*B.v/top(g);rpm=Math.max(rpm,IDLE+B.thr*(g===0?0.5:0.12)*(REDLINE-IDLE));
  B.rpm+=(Math.min(rpm,REDLINE)-B.rpm)*Math.min(1,dt*10);B.limiter=false;}
 function carStep(dt,t){const C=CARC,T=C.T,hw=T.wid/2,hl=T.len/2;popReq=false;
- if(state==='play'){
+ if(state==='play'){if(CPHY.on){dvDrive(dt);return;}
   const tIn=keys.thr?1:0,bIn=keys.brk?1:0,sIn=steerAxis();
   B.prevThr=B.thr;B.thr+=clamp(tIn-B.thr,-7*dt,3.5*dt);B.brk+=clamp(bIn-B.brk,-8*dt,5*dt);B.steer+=(sIn-B.steer)*Math.min(1,dt*14);
   const v=B.v,kA=+S.accK||1,kB=+S.brkK||1,sw=+S.swerve||1;
@@ -4066,9 +4077,11 @@ function carStep(dt,t){const C=CARC,T=C.T,hw=T.wid/2,hl=T.len/2;popReq=false;
  } else {B.rpm=IDLE+Math.max(0,Math.sin(t*0.9))*350*(Math.sin(t*3.1)>0.7?1:0);B.limiter=false;}}
 function carVisuals(dt){const T=CARC.T;
  bike.yaw.position.set(B.x,0,-B.s);
+ const dvOn=CPHY.on&&DV&&DV.live&&!WALK&&!PASS&&state==='play';
  if(CR&&state==='crashed'){PC.g.position.set(B.x,B.cy0||0,-B.s);PC.g.quaternion.copy(CR.Q);PC.roll.rotation.set(0,0,0);}
+ else if(dvOn){dvOrigin(DV,PC.g.position);PC.g.quaternion.copy(DV.Q);PC.roll.rotation.set(0,0,0);}
  else{PC.g.position.set(B.x,0,-B.s);PC.g.rotation.set(0,-(B.psi+(B.drift||0)),0);}
- const play=state==='play';if(!(CR&&state==='crashed')){const roll=play?clamp((B.psiDot||0)*B.v*0.004,-0.07,0.07):0,pitch=clamp((B.aLong||0)*0.0045,-0.045,0.035);
+ const play=state==='play';if(!(CR&&state==='crashed')&&!dvOn){const roll=play?clamp((B.psiDot||0)*B.v*0.004,-0.07,0.07):0,pitch=clamp((B.aLong||0)*0.0045,-0.045,0.035);
  PC.roll.rotation.z+=(roll-PC.roll.rotation.z)*Math.min(1,dt*6);PC.roll.rotation.x+=(pitch-PC.roll.rotation.x)*Math.min(1,dt*5);}
  PC.tail.emissiveIntensity=B.brk>0.1&&state!=='menu'?3.4:0.7;
  const inside=camMode==='helmet'&&state==='play'&&!rag.on,ck=PC.ck;ck.g.visible=inside;
@@ -4077,6 +4090,7 @@ function carVisuals(dt){const T=CARC.T;
  if(inside){PC.g.updateMatrixWorld(true);PC.clip.copy(PC.clipL).applyMatrix4(PC.roll.matrixWorld);}else{PC.clip.normal.set(0,1,0);PC.clip.constant=1e6;}
  PC.wspin+=B.v*Math.max(0,dt);const st=-B.steer*(B.v<8?0.55:Math.max(0.12,0.55*8/B.v));
  for(const w of PC.wheels){w.mesh.rotation.x=-PC.wspin/w.r;if(w.front)w.hold.rotation.y+=(st-w.hold.rotation.y)*Math.min(1,dt*12);}
+ PC.wheels.forEach((w,i)=>{if(w.baseY===undefined)w.baseY=w.hold.position.y;const o=dvOn&&DV.wheels[i]?DV.wheels[i].off:0;w.hold.position.y=w.baseY+clamp(o,-.2,.25);});
  ck.wheel.rotation.z=-B.steer*2.2;if(inside&&!rag.on){ck.g.visible=true;poseArms(ck);}else if(rag.on)ck.g.visible=false;
  if(inside&&(++ck.gN%3===0))drawGauges(ck);
  if(inside){const mnt=Math.floor(Date.now()/30000);if(mnt!==ck.iT){ck.iT=mnt;drawInfo(ck);}}
@@ -4160,6 +4174,149 @@ function crStep(dt){dt*=1.35;const c=CR,n=8,h=dt/n,r=new THREE.Vector3();c.thud-
 const _vx=new THREE.Vector3();
 function crSync(){const c=CR,o=_v1.set(0,-c.hc,0).applyQuaternion(c.Q).add(c.P),f=_v2.set(0,0,-1).applyQuaternion(c.Q);
  B.x=o.x;B.s=-o.z;B.cy0=o.y;B.v=Math.hypot(c.V.x,c.V.z);if(Math.abs(f.x)+Math.abs(f.z)>0.05)B.psi=Math.atan2(f.x,-f.z);}
+
+/* ---------- GTA-style car physics ----------
+   The car is a real rigid body on soft springs: it squats when you floor it, dives when you brake, leans
+   hard in corners, and the tyres slide once they run out of grip (hold DRIFT for the handbrake).
+   Crashes no longer end the ride: you bounce off traffic and walls and the car takes damage instead.
+   Wreck it badly enough and the engine catches fire, then it blows up. */
+const CPHY={on:true};let DV=null;
+const _dU=new THREE.Vector3(),_dF=new THREE.Vector3(),_dR=new THREE.Vector3(),_dW=new THREE.Vector3(),_dP=new THREE.Vector3(),_dT=new THREE.Vector3(),_dA=new THREE.Vector3(),_dB=new THREE.Vector3(),_dTq=new THREE.Vector3(),_dFo=new THREE.Vector3(),_dq=new THREE.Quaternion(),_dO=new THREE.Vector3();
+function dvStart(){
+ const C=CARC,T=C.T,hw=T.wid/2,hl=T.len/2,h=T.h||1.5,hc=h*.42,m=C.m;
+ const Q=new THREE.Quaternion().setFromAxisAngle(UP,-B.psi),f=new THREE.Vector3(Math.sin(B.psi),0,-Math.cos(B.psi));
+ const L2=4*hl*hl,W2=4*hw*hw,H2=h*h,ws=(WSPEC[C.type]&&WSPEC[C.type].length?WSPEC[C.type]:[{x:-hw*.8,y:.34,z:-hl*.65,r:.34},{x:hw*.8,y:.34,z:-hl*.65,r:.34},{x:-hw*.8,y:.34,z:hl*.65,r:.34},{x:hw*.8,y:.34,z:hl*.65,r:.34}]);
+ const SU=.22,X0=.11,fz=Math.min(...ws.map(w=>w.z)),wheels=ws.map(w=>({mo:new THREE.Vector3(w.x,w.y+SU-hc,w.z),L0:w.y+SU,Lr:w.y+SU+X0,r:w.r,front:Math.abs(w.z-fz)<.05,off:0,grip:1}));
+ const n=wheels.length,k=m*9.81/(n*X0),awd=C.type==='suv'||C.type==='pickup'||C.type==='truck';
+ const corners=[];for(const sx of[-1,1])for(const sy of[-hc+.28,h-hc-.08])for(const sz of[-1,1])corners.push(new THREE.Vector3(sx*hw*.96,sy,sz*hl*.96));
+ for(const sz of[-1,1])for(const sx of[-1,1])corners.push(new THREE.Vector3(sx*hw,(h-hc)*.35,sz*hl*.55));
+ DV={car:C,P:new THREE.Vector3(B.x,hc+Math.max(0,B.cy0||0),-B.s),V:f.clone().multiplyScalar(B.v||0),W:new THREE.Vector3(),Q,m,hc,hl,hw,h,
+  ii:[12/(m*(H2+L2)),12/(m*(W2+L2)),12/(m*(W2+H2))],wheels,k,c:2*.3*Math.sqrt(k*m/n),awd,corners,hits:[],thud:0,
+  hp:DV&&DV.car===C&&DV.hp>0?DV.hp:100,fire:0,flipT:0,warned:0,live:true,lastT:T,bx:0,bs:0,bpsi:0};
+ dvSync(DV);return DV;}
+function dvOrigin(d,out){return out.set(0,-d.hc,0).applyQuaternion(d.Q).add(d.P);}
+function dvSync(d){
+ const o=dvOrigin(d,_dO),f=_dF.set(0,0,-1).applyQuaternion(d.Q);f.y=0;const fl=f.length();
+ B.x=o.x;B.s=-o.z;B.cy0=Math.max(0,o.y);
+ const chassis=fl>.08?Math.atan2(f.x/fl,-f.z/fl):B.psi,vh=Math.hypot(d.V.x,d.V.z),vf=fl>.08?(d.V.x*f.x+d.V.z*f.z)/fl:0;
+ const travel=vh>1.2?Math.atan2(d.V.x,-d.V.z)+(vf<0?Math.PI:0):chassis;
+ B.psi=wrapPI(travel);B.drift=vh>1.2?wrapPI(chassis-travel):0;B.driftRate=0;
+ B.v=Math.abs(vf);B.backSpeed=vf<-.4?-vf:0;B.psiDot=-d.W.y;B.rws=vf/.33;
+ d.bx=B.x;d.bs=B.s;d.bpsi=B.psi;}
+function dvSub(d,C,h,hb,rev){
+ const Q=d.Q,up=_dU.set(0,1,0).applyQuaternion(Q),fw=_dF.set(0,0,-1).applyQuaternion(Q);
+ const F=_dFo.set(0,-9.81*d.m,0),Tq=_dTq.set(0,0,0);
+ const vf=d.V.dot(fw),spd=d.V.length();
+ const dmax=(.58-.44*clamp(Math.abs(vf)/42,0,1))*(C.steer||1),delta=-B.steer*dmax;
+ // engine: power limited, rear wheels (all four on SUVs and trucks)
+ let drive=0;
+ if(rev)drive=-B.brk*d.m*3.2*(vf>-9?1:0);
+ else if(B.thr>0&&vf<C.vt)drive=B.thr*Math.min(C.kw*1000*(+S.accK||1)/Math.max(Math.abs(vf),3),C.grip*d.m*9.81*.95);
+ let nd=0;for(const w of d.wheels)if(w.contact&&(d.awd||!w.front))nd++;
+ const brakeOn=!rev&&B.brk>.02&&vf>-.6,hold=!rev&&B.thr<.02&&B.brk<.02&&spd<.6;
+ for(const w of d.wheels){
+  const rM=_dA.copy(w.mo).applyQuaternion(Q),M=_dP.copy(d.P).add(rM);
+  w.contact=false;
+  if(up.y<.2){w.off=-(w.Lr-w.L0);continue;}
+  const L=M.y/up.y;
+  if(L>=w.Lr){w.off=-(w.Lr-w.L0);continue;}
+  w.contact=true;const x=w.Lr-Math.max(L,0);
+  const vp=_dW.copy(d.W).cross(rM).add(d.V),vu=vp.dot(up);
+  let Fs=Math.max(0,d.k*x-d.c*vu);if(L<.05)Fs+=d.k*4*(.05-L);// bump stop
+  w.off=w.L0-Math.max(L,0);
+  // tyre frame on the ground
+  _dq.setFromAxisAngle(up,w.front?delta:0);const wf=_dR.copy(fw).applyQuaternion(_dq);wf.y=0;wf.normalize();
+  const wr=_dT.set(-wf.z,0,wf.x),vl=vp.x*wf.x+vp.z*wf.z,vs=vp.x*wr.x+vp.z*wr.z;
+  const N=Fs,mu=C.grip*(w.front?1:.93)*(hb&&!w.front?.4:1);
+  const a=Math.atan2(vs,Math.abs(vl)+1.6),s=a*7.5,fy=Math.abs(s)<1?s:Math.sign(s)*(1-.24*Math.min(1,(Math.abs(s)-1)/2.5));
+  let Fy=-mu*N*fy,Fx=0;
+  if(d.awd||!w.front)Fx+=nd?drive/nd:0;
+  if(brakeOn){const B0=C.brake*(+S.brkK||1)*d.m/d.wheels.length*B.brk;Fx+=-clamp(vl*d.m*.6,-B0,B0);}
+  if(hold||(hb&&!w.front))Fx+=-clamp(vl*d.m*.6,-mu*N*.9,mu*N*.9);
+  Fx+=-vl*N*.012;// rolling
+  const lim=mu*N*1.05,tot=Math.hypot(Fx,Fy);if(tot>lim){Fx*=lim/tot;Fy*=lim/tot;}
+  w.slip=Math.abs(a);
+  const Ft=_dB.copy(up).multiplyScalar(Fs).addScaledVector(wf,Fx).addScaledVector(wr,Fy);
+  F.add(Ft);
+  // tyre forces act a little above the road (a roll centre) so the body leans without tipping over too easily
+  const rc=_dW.copy(rM).addScaledVector(up,-L*.4);Tq.add(rc.cross(Ft));
+ }
+ F.addScaledVector(d.V,-C.k*spd);// air drag
+ d.V.addScaledVector(F,h/d.m);
+ d.W.add(crIinv(d,Tq,_dA).multiplyScalar(h));d.W.multiplyScalar(1-.45*h);
+ d.P.addScaledVector(d.V,h);
+ _dq.set(d.W.x*h*.5,d.W.y*h*.5,d.W.z*h*.5,0).multiply(d.Q);d.Q.set(d.Q.x+_dq.x,d.Q.y+_dq.y,d.Q.z+_dq.z,d.Q.w+_dq.w).normalize();
+ // the body itself against the road (on its roof or side) and against walls
+ const vb=_dT.copy(d.V),r=_dA;
+ const walls=CITY?impactWalls(d,d.P,d.hl+d.hw+1):null;
+ for(const cb of d.corners){r.copy(cb).applyQuaternion(d.Q);const py=d.P.y+r.y,px=d.P.x+r.x;
+  if(py<0)crContact(d,r,UP,-py,.3,.7);
+  if(walls){for(const wall of walls){const depth=impactWall(wall,px,py,d.P.z+r.z,0,_vx);if(depth>0&&_vx.y<.5)crContact(d,r,_vx,Math.min(depth,.25),.22,.5);}}
+  else if(py<1.2){if(px>12.75)crContact(d,r,_vx.set(-1,0,0),px-12.75,.25,.35);else if(px<-9.25)crContact(d,r,_vx.set(1,0,0),-9.25-px,.25,.35);}
+ }
+ const dvh=Math.hypot(d.V.x-vb.x,d.V.z-vb.z);if(dvh>5)carDamage((dvh-5)*3.2,'wall');
+}
+function carDamage(n,why){if(MOD.god||!DV||n<=0)return;const d=DV,before=d.hp;d.hp=Math.max(0,d.hp-n);
+ if(before>=50&&d.hp<50)pop('Engine damaged','The car is smoking');
+ if(before>=22&&d.hp<22)pop('Engine on fire!',isTouch?'Get out before it blows':'Press G to get out before it blows');
+ if(d.hp<=0&&!d.fire)d.fire=.01;}
+// traffic: both boxes are pushed apart and swap momentum; nothing ends the ride
+function dvTraffic(d){
+ const f=_dF.set(0,0,-1).applyQuaternion(d.Q);f.y=0;if(f.lengthSq()<1e-4)return;f.normalize();const rt=_dR.set(-f.z,0,f.x);
+ for(const list of[cars,COPS])for(const c of list){
+  if(c.wreck&&c.wreck.y>1.6)continue;const cx=c.x,cz=-c.s,dx=d.P.x-cx,dz=d.P.z-cz;if(Math.abs(dx)>14||Math.abs(dz)>16)continue;
+  if(d.P.y-d.hc>(c.T.h||1.5)+.3)continue;// flying over it
+  const cw=c.wid/2,cl=c.len/2;let best=1e9,nx=0,nz=0;
+  for(const[ax,az]of[[f.x,f.z],[rt.x,rt.z],[0,1],[1,0]]){
+   const pa=d.hl*Math.abs(f.x*ax+f.z*az)+d.hw*Math.abs(rt.x*ax+rt.z*az),pb=cl*Math.abs(az)+cw*Math.abs(ax),dist=dx*ax+dz*az,ov=pa+pb-Math.abs(dist);
+   if(ov<=0){best=-1;break;}if(ov<best){best=ov;const sg=dist<0?-1:1;nx=ax*sg;nz=az*sg;}}
+  if(best<=0)continue;
+  // contact on our side facing them
+  const s1=-(Math.sign(f.x*nx+f.z*nz)||1),s2=-(Math.sign(rt.x*nx+rt.z*nz)||1);
+  const r=_dA.set((f.x*d.hl*s1+rt.x*d.hw*s2)*.6,0,(f.z*d.hl*s1+rt.z*d.hw*s2)*.6),n=_dB.set(nx,0,nz);
+  const m2=c.type==='truck'?9000:c.type==='van'?2600:c.type==='suv'||c.type==='pickup'?2100:1500,wr=!!c.wreck,vt=wr?0:c.dir*c.vAbs;
+  const vp=_dW.copy(d.W).cross(r).add(d.V),vn=vp.x*n.x+(vp.z+vt)*n.z;// their velocity along z is -dir*v
+  d.P.x+=nx*best*.85;d.P.z+=nz*best*.85;
+  if(vn>=0)continue;
+  const rn=_dT.copy(r).cross(n),kk=1/d.m+(wr?0:1/m2)+n.dot(crIinv(d,rn,_dP).cross(r)),j=-(1.25)*vn/kk;
+  d.V.addScaledVector(n,j/d.m);d.W.add(crIinv(d,_dT.copy(r).cross(_dP.copy(n).multiplyScalar(j)),_dP));
+  if(!wr){c.vAbs=Math.max(0,c.vAbs+nz*j*c.dir/m2);c.x-=nx*Math.min(1.2,j/m2*.6);c.braking=true;if(c.tail)c.tail.emissiveIntensity=3.2;}
+  const imp=-vn;B.hitSide=Math.sign(nx)||1;
+  if(imp>3){B.shake=Math.max(B.shake,Math.min(5,imp*.32));if(au&&d.thud<=0){d.thud=.15;burst(.28,95+Math.random()*70,.75,Math.min(.95,imp*.06));sfxCrash&&imp>14&&sfxCrash();}
+   const hx=d.P.x+r.x,hz=d.P.z+r.z;for(let i=0;i<Math.min(14,imp);i++)sparks.emit(hx,.7,hz,rnd(5),Math.random()*3,rnd(5),.3+Math.random()*.4,.05,.02);
+   carDamage((imp-3)*(m2>3000?2.6:1.9),'car');
+   if(c.cop&&WANT.stars<5)addHeat(6,'Rammed a police car');}
+ }}
+function dvDrive(dt){
+ const C=CARC;let d=DV;
+ if(!d||d.car!==C||T-d.lastT>.35||Math.abs(B.x-d.bx)>.001||Math.abs(B.s-d.bs)>.001||Math.abs(wrapPI(B.psi-d.bpsi))>.001)d=dvStart();
+ d.live=true;d.lastT=T;d.thud-=dt;d.hits.length=0;
+ const tIn=keys.thr?1:0,bIn=keys.brk?1:0,sIn=steerAxis(),hb=!!keys.wheelie;
+ B.prevThr=B.thr;B.thr+=clamp(tIn-B.thr,-7*dt,3.5*dt);B.brk+=clamp(bIn-B.brk,-8*dt,5*dt);B.steer+=(sIn-B.steer)*Math.min(1,dt*9);
+ const fwd=_dF.set(0,0,-1).applyQuaternion(d.Q),vf=d.V.dot(fwd);
+ if(bIn&&!tIn&&vf<.8)d.rev=true;else if(tIn||!bIn)d.rev=false;
+ const n=3,h=dt/n;for(let i=0;i<n;i++)dvSub(d,C,h,hb,d.rev);
+ dvTraffic(d);
+ // stay out of the river and buildings that walls don't cover
+ if(CITY){const o=dvOrigin(d,_dO),hh=cityHits(o.x,-o.z,.35,_cho);if(hh){d.P.x+=_cho.x-o.x;d.P.z+=-_cho.s-o.z;const nn=_dB.set(hh.nx,0,-hh.ns),vn=d.V.dot(nn);if(vn<0){d.V.addScaledVector(nn,-vn*1.3);if(-vn>7)carDamage((-vn-7)*2.5,'wall');}}}
+ dvSync(d);
+ B.aLong=(B.v-(d.lastV??B.v))/Math.max(dt,1e-3);d.lastV=B.v;
+ let slip=0;for(const w of d.wheels)if(w.contact)slip=Math.max(slip,w.slip||0);B.slip=B.v>4?clamp((slip-.12)*4,0,1.85):0;
+ carGears(dt);
+ // upside down or on its side and stopped: you can climb out
+ const up=_dU.set(0,1,0).applyQuaternion(d.Q);
+ if(up.y<.35&&B.v<2){d.flipT+=dt;if(d.flipT>2&&!d.warned){d.warned=1;pop('Flipped over',isTouch?'Tap GET OUT':'Press G to get out');}}else{d.flipT=0;d.warned=0;}
+ // smoke, then fire, then boom
+ if(d.hp<50&&Math.random()<dt*(d.hp<22?16:6)){const p=_dA.set(0,d.h*.6-d.hc,-d.hl*.8).applyQuaternion(d.Q).add(d.P);smoke.emit(p.x,p.y,p.z,rnd(.8)+d.V.x*.3,1+Math.random(),rnd(.8)+d.V.z*.3,1.8,.4,2.2,d.hp<22?.1:.6);}
+ if(d.hp<22&&Math.random()<dt*(d.fire?40:10)){const p=_dA.set(rnd(d.hw),d.h*.55-d.hc,-d.hl*.75).applyQuaternion(d.Q).add(d.P);flames.emit(p.x,p.y,p.z,rnd(.6),1.4+Math.random(),rnd(.6),.6,.4,1.1);}
+ if(d.fire){d.fire+=dt;if(d.fire>5){const p=d.P.clone();BQ.push({p,R:11,dmg:0,visualOnly:true});B.endKind='wasted';crash('Wasted. Your car blew up.','boom');return;}}
+ // close calls
+ for(const c of cars){const dx=Math.abs(c.x-B.x),ds=c.s-B.s,rel=Math.sign(ds)||1;
+  if(rel!==c.rel){c.rel=rel;const rv=Math.abs(B.v*Math.cos(B.psi)-c.dir*c.vAbs),onc=c.dir*Math.cos(B.psi)<0;
+   if(!c.nm&&dx<c.wid/2+d.hw+1&&dx>c.wid/2+d.hw*.9&&rv>7&&B.v>15){c.nm=true;B.near++;const pts=Math.round(60+rv*4*(onc?2:1));B.score+=pts;pop(onc?'Oncoming close call':'Close call','+'+pts);}}}
+ const kmh=B.v*KMH;let mult=1+Math.max(0,(kmh-100)/120);if(againstTraffic())mult*=2;
+ B.mult=mult;B.score+=B.v*dt*.12*mult;if(B.v>B.top)B.top=B.v;
+}
 
 const cChar=std(0x15110f,{roughness:0.95}),cChar2=std(0x050505,{roughness:0.5});
 /* =====================================================================
@@ -6090,9 +6247,11 @@ function pop(t,sub){const now=performance.now();if(now-lastPop<250&&!sub)return;
 function shift(d){const g=B.gear+d;if(g<0||g>NG-1||B.shiftCD>0)return;B.gear=g;B.shiftCD=0.28;B.shiftCut=0.09;sfxShift();}
 function crash(why,kind){B.tsc=0;if(MOD.god&&state==='play'){B.shake=Math.max(B.shake,0.6);return;}
  if(JET&&state==='play'){jetCrash(why);return;}
+ if(CAR&&CPHY.on&&state==='play'&&!WALK&&!PASS&&(kind==='car'||kind==='rail')&&!/^Wasted/.test(why||'')){if(kind==='car'&&B.ghost>0)return;carDamage(/explosion/i.test(why||'')?80:/sky/i.test(why||'')?60:22,why);B.shake=Math.max(B.shake,2.5);return;}
  if(state!=='play'||PASS||WALK)return;
  if(kind==='car'&&B.ghost>0)return;
  if(CAR){state='crashed';B.crashT=0;B.why=why;carCrashStart(kind,kind==='rail'?(B.x>2?1:-1):(B.hitSide||1));
+  if(CPHY.on&&DV&&DV.live&&CR){CR.P.copy(DV.P);CR.V.copy(DV.V);CR.W.copy(DV.W);CR.Q.copy(DV.Q);if(kind==='boom'){CR.V.y+=7;CR.W.x+=rnd(4);CR.W.z+=rnd(4);}DV.live=false;}if(CR)CR.ejectT=0;// you stay in the car
   sfxCrash();const fl=$('flash');fl.style.transition='none';fl.style.opacity='1';requestAnimationFrame(()=>{fl.style.transition='opacity 1.4s ease-out';fl.style.opacity='0';});B.shake=2;setTimeout(showOver,3400);return;}
  const fwd=new THREE.Vector3(Math.sin(B.psi),0,-Math.cos(B.psi)),right=new THREE.Vector3(Math.cos(B.psi),0,Math.sin(B.psi)),vel=fwd.clone().multiplyScalar(B.v);
  let spin;
@@ -6121,6 +6280,7 @@ function showOver(){
   ['Distance',((CITY?B.dist:Math.abs(B.s-B.startS))/1000).toFixed(2)+' km','best '+best.dist.toFixed(2),'dist'],['Longest wheelie',B.bestW.toFixed(1)+' s','best '+best.wheelie.toFixed(1),'wheelie'],['Close calls',B.near,'',''],(JET||kills)?['Cars destroyed',kills,'','']:['Max lean',Math.round(B.maxLean*57.3)+'°','','']];
  if(drive.peak){st.push(['Best chain','×'+drive.peak,'all time ×'+Math.max(recordChain,drive.peak),'combo']);if(drive.peak>drive.oldBest)r.push('combo');if(drive.peak>recordChain){recordChain=drive.peak;store.set('chainRecord',recordChain);}}
  $('oStats').innerHTML=st.map(s=>`<div class="${r.includes(s[3])?'rec':''}"><small>${s[0]}${r.includes(s[3])?' · new best':''}</small><b>${s[1]}</b><small>${s[2]}</small></div>`).join('');
+ if(!rush&&!heatRace&&!SPACE.on){respawnCard();return;}
  $('over').hidden=false;
 }
 function clearFx(){
@@ -6132,7 +6292,7 @@ function clearFx(){
  if(fragments){fragments.items.length=0;fragments.next=0;fragments.mesh.count=0;fragments.mesh.visible=false;}
  blood.clear();
  spray.clear();seaBeads.clear();flames.clear();sparks.clear();smoke.clear();glow.clear();fumes.clear();}
-function restart(){spaceAbort();orbitReset();if(delivery)endDelivery();driftBank=driftYard=0;lifeId++;sendT=0;heatRace=null;clearInput();featReset();leavePass(false);clearFoot();rag.on=false;MSL.forEach(m=>scene.remove(m.m));MSL.length=0;BQ.length=0;kills=0;if(CAR)riderVis(false);$('over').hidden=true;$('bikes').hidden=true;if(pendBike&&pendBike!==curId())applyVeh(pendBike);pendBike=null;resetBike();B.s=online?netSpawnS():0;B.startS=B.s;if(JET)jetSpawn();treeBase=postBase=null;initTraffic();clearFx();state='play';paused=false;$('settings').hidden=true;raceReset();}
+function restart(){respawnHide();DV=null;spaceAbort();orbitReset();if(delivery)endDelivery();driftBank=driftYard=0;lifeId++;sendT=0;heatRace=null;clearInput();featReset();leavePass(false);clearFoot();rag.on=false;MSL.forEach(m=>scene.remove(m.m));MSL.length=0;BQ.length=0;kills=0;if(CAR)riderVis(false);$('over').hidden=true;$('bikes').hidden=true;if(pendBike&&pendBike!==curId())applyVeh(pendBike);pendBike=null;resetBike();B.s=online?netSpawnS():0;B.startS=B.s;if(JET)jetSpawn();treeBase=postBase=null;initTraffic();clearFx();state='play';paused=false;$('settings').hidden=true;raceReset();}
 
 function step(dt,t){
  if(online&&heatRace&&rush&&room.now()<heatRace.start)return;
@@ -7464,7 +7624,7 @@ function loadMap(id,coast=false){
  requestAnimationFrame(()=>requestAnimationFrame(()=>mount(requested)));
 }
 function showGarage(){viewRider=false;lookClose=false;inspectWalk=false;menuView='garage';garageAngle=0;garageHold=performance.now()+1200;$('online').hidden=true;$('menu').hidden=true;$('maps').hidden=true;$('garage').hidden=false;renderGarage();}
-function goMenu(view){spaceAbort();nature.reset();skyline.reset();$('modm').hidden=true;heatRace=null;rush=false;raceReset();clearInput();$('pausem').hidden=true;PM.open=false;leavePass(false);if(CAR)riderVis(false);clearFoot();clearFigs();clearWalkers();$('bikes').hidden=true;online=false;SA=null;saRes=null;clearRemotes();rag.on=false;state='menu';paused=false;$('over').hidden=true;$('settings').hidden=true;$('hud').hidden=true;resetBike();B.s=0;B.startS=0;treeBase=postBase=null;initTraffic();clearFx();view==='garage'?showGarage():showMain();}
+function goMenu(view){respawnHide();spaceAbort();nature.reset();skyline.reset();$('modm').hidden=true;heatRace=null;rush=false;raceReset();clearInput();$('pausem').hidden=true;PM.open=false;leavePass(false);if(CAR)riderVis(false);clearFoot();clearFigs();clearWalkers();$('bikes').hidden=true;online=false;SA=null;saRes=null;clearRemotes();rag.on=false;state='menu';paused=false;$('over').hidden=true;$('settings').hidden=true;$('hud').hidden=true;resetBike();B.s=0;B.startS=0;treeBase=postBase=null;initTraffic();clearFx();view==='garage'?showGarage():showMain();}
 function startGame(){initAudio();$('online').hidden=true;$('menu').hidden=true;$('maps').hidden=true;$('garage').hidden=true;$('settings').hidden=true;$('hud').hidden=false;camera.clearViewOffset();menuView='main';restart();}
 $('start').onclick=()=>{online=false;startGame();};$('gRide').onclick=()=>{online=false;startGame();};$('again').onclick=()=>{initAudio();restart();};
 $('mGar').onclick=showGarage;$('mMaps').onclick=showMaps;$('mpBack').onclick=showMain;$('mpRide').onclick=()=>loadMap(mapPick);$('gBack').onclick=showMain;$('oGar').onclick=()=>goMenu('garage');$('toMenu').onclick=()=>goMenu('main');
@@ -13909,6 +14069,39 @@ addEventListener('keydown',e=>{if(state!=='menu'||e.target&&(e.target.tagName===
  const m=/^(?:Digit|Numpad)(\d)$/.exec(e.code);if(!m){return;}ADMIN.buf=(ADMIN.buf+m[1]).slice(-6);if(admHash(ADMIN.buf)===1547138302){ADMIN.buf='';adminToggle();}});
 $('nick').addEventListener('focus',()=>{ADMIN.lastName=$('nick').value;});
 $('nick').addEventListener('input',()=>{const v=$('nick').value.trim();if(v.length===6&&admHash(v)===1547138302){$('nick').value=ADMIN.lastName||'';myName=cleanName($('nick').value);store.set('name',myName);adminToggle();}});
+
+/* ---------- Wasted · Busted · Crashed: a title card, then straight back into the game ----------
+   In free roam you don't lose your spot: you come back where it happened, still with your gorilla,
+   your guns and your score (minus a hospital bill or bail). The run summary is one tap away. */
+const RSP={el:null,timer:0,left:0,kind:'',at:null};
+function respawnCard(){
+ if(!RSP.el){const e=document.createElement('div');e.id='respawn';e.hidden=true;
+  e.innerHTML='<h2></h2><p class="why"></p><p class="next"></p><div class="btns"><button type="button" class="go">Respawn now</button><button type="button" class="ghost">Run summary</button></div>';
+  document.body.appendChild(e);RSP.el=e;const[b1,b2]=e.querySelectorAll('button');
+  b1.addEventListener('click',()=>respawn());b2.addEventListener('click',()=>{respawnHide();$('over').hidden=false;});}
+ const e=RSP.el,k=B.endKind==='busted'?'busted':B.endKind==='wasted'?'wasted':'crashed';RSP.kind=k;
+ const me=meTarget();RSP.at={s:me.s,x:me.x,foot:!!WALK,slot:WP.cur};
+ e.className=k;e.querySelector('h2').textContent=k==='busted'?'BUSTED':k==='wasted'?'WASTED':'CRASHED';
+ e.querySelector('.why').textContent=B.why||'';
+ e.hidden=false;$('over').hidden=true;document.body.classList.add('downed');
+ RSP.left=4.25;const id=++RSP.timer;const tick=()=>{if(RSP.el.hidden||id!==RSP.timer)return;if(!paused)RSP.left-=.25;e.querySelector('.next').textContent='Back in '+Math.max(1,Math.ceil(RSP.left))+'…'+(isTouch?'':'  ·  Enter to respawn now');if(RSP.left<=0){respawn();return;}setTimeout(tick,250);};
+ tick();
+}
+function respawnHide(){RSP.timer++;if(RSP.el)RSP.el.hidden=true;document.body.classList.remove('downed');}
+function respawn(){
+ if(state!=='crashed'||!RSP.at){respawnHide();return;}
+ const keep={score:B.score,dist:B.dist,near:B.near,bestW:B.bestW,top:B.top,startS:B.startS,maxLean:B.maxLean},at=RSP.at,kind=RSP.kind;
+ const fee=Math.round(Math.max(0,keep.score)*.1);
+ restart();// fresh vehicle, full health, police called off
+ Object.assign(B,keep);B.score=Math.max(0,B.score-fee);
+ B.s=at.s-(CITY?0:8);B.v=0;treeBase=postBase=null;initTraffic();
+ if(JET){jetSpawn();}
+ else if(at.foot){B.v=0;getOff();}
+ if(at.slot>=0&&!JET)try{selectGun(at.slot);}catch(e){}
+ camS.ok=false;sendT=0;
+ pop(kind==='busted'?'Out on bail':kind==='wasted'?'Back from the hospital':'Back on the road',fee?(kind==='busted'?'Bail ':kind==='wasted'?'Hospital bill ':'Repairs ')+'−'+fee.toLocaleString():'');
+}
+addEventListener('keydown',e=>{if(!RSP.el||RSP.el.hidden)return;if(e.code==='Enter'||e.code==='Space'||e.code==='KeyG'){e.preventDefault();e.stopImmediatePropagation();respawn();}},true);
 
 /* Player tags: every online player's name and distance, drawn over the world so you can always see
    where everyone is, through buildings and at any range. Players off screen get a tag on the edge with an arrow. */
