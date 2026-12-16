@@ -39,6 +39,26 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
+
+/* space trips */
+.inspace #hud>*:not(#touch):not(#pop):not(#tools){display:none!important}
+body.inspace.inspace #hud #touch>*:not(#stick){display:none!important}
+.inspace #tools>*:not(#bSet){display:none!important}
+.inspace #ptags{display:none}
+#spUI{position:fixed;inset:0;pointer-events:none;display:none;font:600 14px Barlow,Arial,sans-serif;color:#fff}
+.inspace #spUI{display:block}
+#spInfo{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);padding:8px 18px;border-radius:14px;background:rgba(8,12,24,.72);text-align:center;white-space:nowrap;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+#spInfo b{display:block;font:800 19px "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:.08em}
+#spInfo span{opacity:.82;font-size:13px}
+#spAct{position:absolute;left:50%;bottom:calc(var(--safeB,16px) + 10px);transform:translateX(-50%);pointer-events:auto;border:0;border-radius:999px;padding:13px 24px;background:#d4ff3a;color:#111;font:800 15px Barlow,Arial,sans-serif;letter-spacing:.03em;box-shadow:0 6px 20px rgba(0,0,0,.4);cursor:pointer}
+#spHelp{position:absolute;left:50%;bottom:calc(var(--safeB,16px) + 66px);transform:translateX(-50%);font-size:12px;background:rgba(8,12,24,.6);padding:5px 12px;border-radius:999px;white-space:nowrap}
+#spHelp:empty{display:none}
+#spBtns{position:absolute;right:var(--safeR,16px);bottom:calc(var(--safeB,16px) + 8px);display:none;gap:12px;pointer-events:auto}
+.touch #spBtns{display:flex}.touch #spHelp{display:none}
+#spBtns button{width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(16,22,34,.6);color:#fff;font:800 12px Barlow,Arial,sans-serif;touch-action:none}
+#spBtns button.on{background:rgba(212,255,58,.5);color:#111}
+#spFade{position:fixed;inset:0;pointer-events:none;background:#fff;opacity:0;z-index:4}
+.touch #spAct{left:auto;right:calc(var(--safeR,16px) + 190px);transform:none;bottom:calc(var(--safeB,16px) + 22px)}
 #ptags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #ptags .ptag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(14,16,20,.74);color:#fff;font:600 14px Barlow,Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25);will-change:transform}
 #ptags .ptag i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
@@ -4887,7 +4907,7 @@ function settlePlane(j,sp,q,dt,pin,rin,fullThrust,jk){
   if(_jf.y < -cap)q.multiply(_jq.setFromAxisAngle(XAX,(-cap-_jf.y)*Math.min(1,dt*6*k)));
   _jf.set(0,0,-1).applyQuaternion(q);
  }
- j.vy=_jf.y*j.v;j.P.addScaledVector(_jf,j.v*dt);j.P.y=Math.min(j.P.y,1900);
+ j.vy=_jf.y*j.v;j.P.addScaledVector(_jf,j.v*dt);if(j.P.y>1890&&_jf.y>.2&&!SPACE.on&&state==='play'&&!j.lost){j.P.y=1890;spaceFromJet();}else j.P.y=Math.min(j.P.y,1900);
   nature.apply(j.P,dt,1.42,true);
  j.thr=fullThrust?1:down?.22:.45;
  if(atSea(j.P.x,j.P.z))return true;
@@ -6087,7 +6107,7 @@ function clearFx(){
  if(fragments){fragments.items.length=0;fragments.next=0;fragments.mesh.count=0;fragments.mesh.visible=false;}
  blood.clear();
  spray.clear();seaBeads.clear();flames.clear();sparks.clear();smoke.clear();glow.clear();fumes.clear();}
-function restart(){orbitReset();if(delivery)endDelivery();driftBank=driftYard=0;lifeId++;sendT=0;heatRace=null;clearInput();featReset();leavePass(false);clearFoot();rag.on=false;MSL.forEach(m=>scene.remove(m.m));MSL.length=0;BQ.length=0;kills=0;if(CAR)riderVis(false);$('over').hidden=true;$('bikes').hidden=true;if(pendBike&&pendBike!==curId())applyVeh(pendBike);pendBike=null;resetBike();B.s=online?netSpawnS():0;B.startS=B.s;if(JET)jetSpawn();treeBase=postBase=null;initTraffic();clearFx();state='play';paused=false;$('settings').hidden=true;raceReset();}
+function restart(){spaceAbort();orbitReset();if(delivery)endDelivery();driftBank=driftYard=0;lifeId++;sendT=0;heatRace=null;clearInput();featReset();leavePass(false);clearFoot();rag.on=false;MSL.forEach(m=>scene.remove(m.m));MSL.length=0;BQ.length=0;kills=0;if(CAR)riderVis(false);$('over').hidden=true;$('bikes').hidden=true;if(pendBike&&pendBike!==curId())applyVeh(pendBike);pendBike=null;resetBike();B.s=online?netSpawnS():0;B.startS=B.s;if(JET)jetSpawn();treeBase=postBase=null;initTraffic();clearFx();state='play';paused=false;$('settings').hidden=true;raceReset();}
 
 function step(dt,t){
  if(online&&heatRace&&rush&&room.now()<heatRace.start)return;
@@ -7419,7 +7439,7 @@ function loadMap(id,coast=false){
  requestAnimationFrame(()=>requestAnimationFrame(()=>mount(requested)));
 }
 function showGarage(){viewRider=false;lookClose=false;inspectWalk=false;menuView='garage';garageAngle=0;garageHold=performance.now()+1200;$('online').hidden=true;$('menu').hidden=true;$('maps').hidden=true;$('garage').hidden=false;renderGarage();}
-function goMenu(view){nature.reset();skyline.reset();$('modm').hidden=true;heatRace=null;rush=false;raceReset();clearInput();$('pausem').hidden=true;PM.open=false;leavePass(false);if(CAR)riderVis(false);clearFoot();clearFigs();clearWalkers();$('bikes').hidden=true;online=false;SA=null;saRes=null;clearRemotes();rag.on=false;state='menu';paused=false;$('over').hidden=true;$('settings').hidden=true;$('hud').hidden=true;resetBike();B.s=0;B.startS=0;treeBase=postBase=null;initTraffic();clearFx();view==='garage'?showGarage():showMain();}
+function goMenu(view){spaceAbort();nature.reset();skyline.reset();$('modm').hidden=true;heatRace=null;rush=false;raceReset();clearInput();$('pausem').hidden=true;PM.open=false;leavePass(false);if(CAR)riderVis(false);clearFoot();clearFigs();clearWalkers();$('bikes').hidden=true;online=false;SA=null;saRes=null;clearRemotes();rag.on=false;state='menu';paused=false;$('over').hidden=true;$('settings').hidden=true;$('hud').hidden=true;resetBike();B.s=0;B.startS=0;treeBase=postBase=null;initTraffic();clearFx();view==='garage'?showGarage():showMain();}
 function startGame(){initAudio();$('online').hidden=true;$('menu').hidden=true;$('maps').hidden=true;$('garage').hidden=true;$('settings').hidden=true;$('hud').hidden=false;camera.clearViewOffset();menuView='main';restart();}
 $('start').onclick=()=>{online=false;startGame();};$('gRide').onclick=()=>{online=false;startGame();};$('again').onclick=()=>{initAudio();restart();};
 $('mGar').onclick=showGarage;$('mMaps').onclick=showMaps;$('mpBack').onclick=showMain;$('mpRide').onclick=()=>loadMap(mapPick);$('gBack').onclick=showMain;$('oGar').onclick=()=>goMenu('garage');$('toMenu').onclick=()=>goMenu('main');
@@ -7797,7 +7817,8 @@ function passFrame(dt){
  myPassengers=mine;PCAND=passCandidate();figures();if(!$('bikes').hidden)renderRideAl();}
 function renderPassUI(){const ui=$('passUI');let key='',txt='',btn='';
  const dive=$('leaveBoat');if(dive.textContent!==(isTouch?'SWIM':'SWIM  E'))dive.textContent=isTouch?'SWIM':'SWIM  E';const off=!(WALK?.boat&&state==='play'&&!WALK.boat.air&&Math.abs(WALK.boat.speed)<=4);if(dive.hidden!==off)dive.hidden=off;
- if(PASS?.isJet&&PASS.wet){key='passRescue';txt='Exit into water';btn=isTouch?'EXIT':'EXIT  G';}
+ if(spaceZone()){key='moon';txt='Space Station · rocket to the Moon';btn=isTouch?'LAUNCH':'LAUNCH  G';}
+ else if(PASS?.isJet&&PASS.wet){key='passRescue';txt='Exit into water';btn=isTouch?'EXIT':'EXIT  G';}
  else
  if(PASS){key='in'+PASS.name+PASS.isJet;txt=PASS.isJet?'In '+PASS.name+"'s jet"+(isTouch?'':' (G)'):(PASS.isCar?'Riding with ':'On the back with ')+PASS.name;btn=PASS.isJet?'BAIL OUT':'GET OUT';}
  else if(JET&&JS?.impact&&state==='play'){
@@ -9740,7 +9761,7 @@ function footTarget(){if(!WALK||WALK.fly)return null;let best=null,bd=1e9;
  if(PK){const d=Math.hypot(PK.x-WALK.x,PK.s-WALK.s);if(d<parkedReach()){best={own:true};bd=d;}}
  const c=passCandidate();if(c){const d=Math.hypot(c.r.x-WALK.x,c.r.s-WALK.s);if(d<bd){bd=d;best={c};}}
  const steal=closestRide(WALK,bd);return steal?{steal}:best;}
-function actionG(){if(state!=='play'||inFootAir(WALK))return;if(JET){pilotExit();return;}if(WALK?.fly?.chute){WALK.fly.pull=true;return;}
+function actionG(){if(state!=='play'||inFootAir(WALK))return;if(passKey==='moon'&&spaceZone()){moonLaunch();return;}if(JET){pilotExit();return;}if(WALK?.fly?.chute){WALK.fly.pull=true;return;}
  if(WALK?.boat){dockLaunch();return;}
  if(WALK?.swim){actInWater(WALK);return;}
  if(PASS){const r=RMT.get(PASS.peer);if(r&&!r.crashed&&r.v>5.6&&!PASS.isJet){pop('Wait until '+PASS.name+' slows down');return;}leavePass(true);return;}
@@ -12912,7 +12933,7 @@ const MODDEFS=[['Player',[['god','God mode'],['infAmmo','Infinite ammo'],['super
  ['Weapons',[['explosive','Explosive bullets'],['oneShot','One-shot kills'],['rapid','Rapid fire'],['bigBoom','Big explosions'],['paperBld','Paper buildings (one hit)']],[['Blow up nearby cars',()=>{for(const c of cars)if(!c.wreck&&Math.abs(c.s-B.s)<160&&Math.abs(c.s-B.s)>8)applyDamage(c,9999,true);}]]],
  ['World',[['rainbow','Rainbow paint'],['fps','Show FPS']],[['Day',()=>{S.tod='day';saveS();syncUI();todApply('day');}],['Sunset',()=>{S.tod='dusk';saveS();syncUI();todApply('dusk');}],['Night',()=>{S.tod='night';saveS();syncUI();todApply('night');}],
    ['No traffic',()=>{S.density=0.02;saveS();syncUI();initTraffic();}],['Normal traffic',()=>{S.density=1;saveS();syncUI();initTraffic();}],['Rush hour',()=>{S.density=2.4;saveS();syncUI();initTraffic();}],
-   ['Teleport: airport',()=>modTp(apNear(B.s+3000)-300)],['Teleport: +5 km',()=>modTp(B.s+5000)]]],
+   ['Teleport: airport',()=>modTp(apNear(B.s+3000)-300)],['Teleport: Space Station',()=>modTp(spcBase(B.s+3000)+SPX.GATE-120)],['Teleport: +5 km',()=>modTp(B.s+5000)]]],
  ['Radio',[],[['Off',()=>radioSet(-1)],...STATIONS.map((s,i)=>[s.feature?s.n+' · '+s.feature.title:s.n,()=>radioSet(i)])]]];
 function modTp(s){if(state!=='play'||PASS){pop('Not right now','');return;}if(JET&&JS){JS.P.z=-s;B.s=s;}else if(WALK){WALK.s=s;B.s=s;}else B.s=s;treeBase=postBase=null;initTraffic();for(const c of [...COPS])dropCop(c);pop('Teleported','');}
 // The host sets one wave height for everyone riding in the same room.
@@ -13205,6 +13226,485 @@ let lastFrameAt=0;
 // a tab in the background gets no animation frames: keep its online presence alive anyway so friends don't lose you
 const networkTimer=setInterval(()=>{if(performance.now()-lastFrameAt>400){try{netStep(0.25);}catch(e){gameErr('online',e);}}},250);
 cleanup(()=>{clearInterval(networkTimer);if(AC){radioSet(-1);AC.close().catch(()=>{});}});
+/* ================= SPACE STATION · rockets, space flight and the Moon =================
+   A Space Station stands past the far end of every airport runway. Stop at its gate by the road
+   (or walk up to the pad) and launch a rocket to the Moon. Jets can leave on their own: climb past
+   1,900 m and you fly out of the sky into space. Space and the Moon are their own small worlds with
+   their own scene and camera; the road world waits, frozen, until you come home. */
+const SPX={PX:100,PL:2230,GATE:2050};
+const spcBase=s=>apS(Math.round((s-AP.FIRST-SPX.PL)/AP.EVERY));
+const SPACE={on:false,phase:'',craft:'',t:0,built:false,hint:0,jetHint:false,prev:null,fade:0,fadeCol:'#fff',
+ P:new THREE.Vector3(),Q:new THREE.Quaternion(),Qc:new THREE.Quaternion(),v:0,auto:false,target:'moon',bank:0,
+ look:{yaw:0,pitch:0,id:null,x:0,y:0},boost:false,brake:false,info:'',act:'',actKey:'',landed:false};
+const SPN=new THREE.Vector3(),SPN2=new THREE.Vector3(),SPQ=new THREE.Quaternion(),SPM=new THREE.Matrix4();
+const nowarp=m=>{m.defines=Object.assign({},m.defines||{},{NOWARP:''});m.needsUpdate=true;return m;};
+function spTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
+
+/* ---- the rocket: core stage with two boosters, upper stage and capsule. Axis +Y, base at y=0 ---- */
+function makeRocket(mat,accent){
+ const g=new THREE.Group(),low=new THREE.Group(),top=new THREE.Group();g.add(low,top);
+ const W=mat(0xf2f2ee,{roughness:.45}),K=mat(0x1b1d22,{roughness:.6}),M=mat(0x5b6168,{roughness:.35,metalness:.7}),R=mat(accent,{roughness:.5});
+ const add=(grp,geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);if(rx||ry||rz)o.rotation.set(rx||0,ry||0,rz||0);grp.add(o);return o;};
+ const cyl=(r1,r2,h,n=24)=>new THREE.CylinderGeometry(r1,r2,h,n);
+ add(low,cyl(3.3,3.6,4),M,0,2,0);
+ add(low,cyl(3.3,3.3,36),W,0,22,0);
+ for(const y of[9,31])add(low,cyl(3.33,3.33,2.2),K,0,y,0);
+ add(low,cyl(3.33,3.33,1.2),R,0,37,0);
+ const bell=new THREE.CylinderGeometry(.55,1.15,2.3,14,1,true);
+ for(const[x,z]of[[0,0],[1.9,0],[-1.9,0],[0,1.9],[0,-1.9]])add(low,bell,M,x,-1.1,z).material.side=THREE.DoubleSide;
+ for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;add(low,new THREE.BoxGeometry(.35,6,3.2),K,Math.cos(a)*3.9,4.2,Math.sin(a)*3.9,0,-a,0);}
+ for(const sx of[-1,1]){add(low,cyl(1.7,1.7,26,16),W,sx*5.05,15,0);add(low,new THREE.ConeGeometry(1.7,4.4,16),W,sx*5.05,30.2,0);add(low,cyl(1.72,1.72,1.4,16),K,sx*5.05,6,0);add(low,bell,M,sx*5.05,.95,0);
+  add(low,new THREE.BoxGeometry(1.4,.5,.5),M,sx*3.6,26,0);add(low,new THREE.BoxGeometry(1.4,.5,.5),M,sx*3.6,6,0);}
+ add(low,cyl(3.3,3.3,2),K,0,41,0);
+ // upper part: second stage, capsule, escape tower (top's origin sits at the old y=40)
+ top.position.y=40;
+ add(top,cyl(3.3,3.3,12),W,0,8,0);add(top,cyl(3.33,3.33,.9),R,0,12.5,0);
+ add(top,cyl(1.7,3.3,5.5),W,0,16.75,0);add(top,cyl(1.15,1.7,2.4),K,0,20.7,0);
+ add(top,new THREE.BoxGeometry(.9,.7,.2),K,0,17.5,2.55).rotation.x=-.3;
+ add(top,cyl(.18,.18,6.5,8),M,0,25.2,0);add(top,new THREE.ConeGeometry(.45,1.6,10),R,0,29,0);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2;add(top,new THREE.BoxGeometry(.12,3.2,.12),M,Math.cos(a)*.6,22.9,Math.sin(a)*.6,Math.sin(a)*.2,0,-Math.cos(a)*.2);}
+ // flames (hidden until ignition): main plume under the core, two booster plumes, one small one for the upper stage
+ const fm=c=>{const m=mat(c,null,true);m.side=THREE.DoubleSide;m.blending=THREE.NormalBlending;m.toneMapped=false;return m;};
+ const plume=(r,h)=>{const geo=new THREE.ConeGeometry(r,h,16,1,true);geo.rotateX(Math.PI);geo.translate(0,-h/2,0);return geo;};
+ const flames=[];
+ const fl=(grp,x,y,z,r,h)=>{const o=new THREE.Group();o.position.set(x,y,z);const ma=fm(0xff5a0a),mb=fm(0xffd27a);ma.opacity=.55;mb.opacity=.85;const a=new THREE.Mesh(plume(r,h),ma),b=new THREE.Mesh(plume(r*.45,h*.55),mb);o.add(a,b);o.visible=false;grp.add(o);flames.push(o);return o;};
+ const fMain=fl(low,0,-2.3,0,2.9,24);const fB1=fl(low,-5.05,-.3,0,1.5,15),fB2=fl(low,5.05,-.3,0,1.5,15);
+ const fTop=fl(top,0,1.4,0,1.5,9);
+ return{g,low,top,flames,fMain,fBoost:[fB1,fB2],fTop};
+}
+function flameFx(R,on,t,k=1){for(const f of R.flames){if(!on.includes(f)){f.visible=false;continue;}f.visible=true;const w=1+Math.sin(t*47+f.position.x)*.08+Math.random()*.06;f.scale.set(w*k,(.9+Math.random()*.25)*k,w*k);}}
+
+/* ---- the Space Station on Earth: pad, rocket, tower, mission control, dish, road sign ---- */
+const SPC=(()=>{
+ const g=new THREE.Group();g.visible=false;scene.add(g);
+ const mat=(c,o,glow)=>glow?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}):new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.75,metalness:.05},o||{}));
+ const {PX,PL}=SPX,Z=l=>-l;
+ const box=(w,h,d,c,x,y,l,o)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c==='number'?mat(c,o):c);m.position.set(x,y,Z(l));m.castShadow=m.receiveShadow=true;g.add(m);return m;};
+ // ground: pad, flame trench, crawler road and paths
+ box(46,1.6,46,0xbab6ae,PX,.8,PL);box(10,.12,28,0x2a2b2e,PX,1.62,PL+20);
+ box(14,.1,190,0x9c9a95,PX,.06,PL-120);box(64,.1,6,0xa8a6a1,52,.07,2075);box(6,.1,160,0xa8a6a1,62,.07,2150);
+ // the rocket on its pad, on four hold-down posts
+ const R=makeRocket(mat,0xd7262e);R.g.position.set(PX,1.6+.9,Z(PL));g.add(R.g);R.g.traverse(o=>{if(o.isMesh&&o.material.blending!==THREE.AdditiveBlending)o.castShadow=true;});
+ for(const[x,z]of[[3.6,3.6],[-3.6,3.6],[3.6,-3.6],[-3.6,-3.6]])box(.9,1.4,.9,0x6a6e74,PX+x,2.3,PL+z);
+ // launch tower: four columns and cross braces, crew arm to the capsule, lightning mast
+ const TX=PX-12,TC=0xc75a2e,tm=mat(TC,{roughness:.6});
+ for(const[x,z]of[[-3,-3],[3,-3],[-3,3],[3,3]])box(.8,82,.8,tm,TX+x,41,PL+z);
+ for(let y=5;y<82;y+=6){box(6.8,.4,.4,tm,TX,y,PL-3);box(6.8,.4,.4,tm,TX,y,PL+3);box(.4,.4,6.8,tm,TX-3,y,PL);box(.4,.4,6.8,tm,TX+3,y,PL);
+  const d=new THREE.Mesh(new THREE.BoxGeometry(.25,8.4,.25),tm);d.position.set(TX+3,y+3,Z(PL));d.rotation.x=.78;g.add(d);
+  const d2=d.clone();d2.position.x=TX-3;d2.rotation.x=-.78;g.add(d2);}
+ box(9.2,1.1,2,0x8e949a,TX+5.6,56.5,PL);box(9.2,1.1,2,0x8e949a,TX+5.6,44,PL);box(2.4,2.4,2.4,0xeeeeee,TX+9.8,56.8,PL);
+ box(.3,14,.3,0x8e949a,TX,89,PL);
+ // flood light masts with lamp heads that glow at night
+ const lampM=new THREE.MeshStandardMaterial({color:0xfff6d8,emissive:0xfff0c0,emissiveIntensity:.4});
+ const lamps=[];for(const[x,z]of[[-24,-24],[24,-24],[-24,24],[24,24]]){box(.5,30,.5,0x9aa1a8,PX+x,15,PL+z);lamps.push(box(3,1.4,1.2,lampM,PX+x,30,PL+z));}
+ // water tower and lightning masts
+ for(const[x,z]of[[-4,-4],[4,-4],[-4,4],[4,4]])box(.6,24,.6,0x9aa1a8,148+x,12,2320+z);
+ {const t=new THREE.Mesh(new THREE.CylinderGeometry(6,6,9,20),mat(0xe9e6df));t.position.set(148,28,Z(2320));g.add(t);}
+ // mission control building with a glass band and a big sign on the roof
+ box(22,9,36,0xeef0f2,46,4.5,2120);box(22.3,2.6,36.3,new THREE.MeshStandardMaterial({color:0x26486c,roughness:.15,metalness:.4,emissive:0x0e2238,emissiveIntensity:.6}),46,5.4,2120);
+ box(6,4,.4,0x2a2e34,35.2,2,2105).rotation.y=Math.PI/2;
+ const signTex=(a,b)=>spTex(1024,256,(c,W,H)=>{c.fillStyle='#0f1b2d';c.fillRect(0,0,W,H);c.fillStyle='#d7262e';c.fillRect(0,H-26,W,26);
+  c.fillStyle='#fff';c.font='800 120px "Barlow Condensed",Barlow,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(a,W/2,H*.4);
+  c.font='600 46px Barlow,Arial,sans-serif';c.fillStyle='#bcd3ff';c.fillText(b,W/2,H*.78);});
+ const sm=new THREE.MeshStandardMaterial({map:signTex('SPACE STATION','Rockets to the Moon'),emissive:0xffffff,emissiveIntensity:.25,roughness:.6});
+ sm.emissiveMap=sm.map;
+ {const p=new THREE.Mesh(new THREE.PlaneGeometry(20,5),sm);p.position.set(34.8,12.2,Z(2120));p.rotation.y=-Math.PI/2;g.add(p);box(.4,6,20,0x2a2e34,35.2,12.2,2120);}
+ // roadside sign: one face for each direction of traffic
+ const rs=new THREE.MeshStandardMaterial({map:signTex('SPACE STATION','Stop here · Fly to the Moon'),emissive:0xffffff,emissiveIntensity:.3,roughness:.6});rs.emissiveMap=rs.map;
+ for(const x of[16,22])box(.35,7,.35,0x7b8086,x,3.5,SPX.GATE-30);
+ {for(const f of[1,-1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(9,2.25),rs);p.position.set(19,6.4,Z(SPX.GATE-30)+.12*f);if(f<0)p.rotation.y=Math.PI;g.add(p);}box(9.2,2.45,.2,0x2a2e34,19,6.4,SPX.GATE-30);}
+ // gate booth and barrier by the road
+ box(3,3,3,0xe9e6df,22,1.5,SPX.GATE+8);box(3.2,.3,3.2,0xd7262e,22,3.15,SPX.GATE+8);
+ {const bar=new THREE.Mesh(new THREE.BoxGeometry(9,.25,.25),new THREE.MeshStandardMaterial({color:0xffffff}));bar.position.set(27.5,1.2,Z(SPX.GATE+4));g.add(bar);
+  for(let i=0;i<4;i++){const s=new THREE.Mesh(new THREE.BoxGeometry(1.1,.27,.27),new THREE.MeshStandardMaterial({color:0xd7262e}));s.position.set(24+i*2.2,1.2,Z(SPX.GATE+4));g.add(s);}}
+ // tracking dish
+ {const d=new THREE.Mesh(new THREE.SphereGeometry(7,20,10,0,Math.PI*2,0,Math.PI/2.4),new THREE.MeshStandardMaterial({color:0xf1f1ee,side:THREE.DoubleSide,roughness:.5}));
+  d.position.set(150,12,Z(2140));d.rotation.set(Math.PI+.7,0,.3);g.add(d);box(1.6,10,1.6,0xd0d0cc,150,5,2140);box(.25,5,.25,0x8e949a,150,13.5,2140);}
+ // launch smoke: camera-facing quads (they bend with the road like everything else)
+ const puffs=[];{const pg=new THREE.PlaneGeometry(1,1),pt=spTex(128,128,(c,W,H)=>{const gr=c.createRadialGradient(W/2,H/2,4,W/2,H/2,W/2);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.55,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(0,0,W,H);});
+  for(let i=0;i<70;i++){const s=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:pt,color:0xcfccc6,transparent:true,depthWrite:false,opacity:0,fog:false}));s.visible=false;s.renderOrder=2;g.add(s);puffs.push({s,t:9,life:1,v:[0,0,0],s0:1,s1:1});}}
+ return{g,R,lamps,lampM,puffs};
+})();
+function spcPuff(x,y,l,vx,vy,vl,life,s0,s1){for(const p of SPC.puffs){if(p.s.visible)continue;p.s.visible=true;p.t=0;p.life=life;p.s0=s0;p.s1=s1;p.v=[vx,vy,-vl];p.s.position.set(x,y,-l);return;}}
+function spcPuffStep(dt){for(const p of SPC.puffs){if(!p.s.visible)continue;p.t+=dt;const k=p.t/p.life;if(k>=1){p.s.visible=false;continue;}
+ const dr=Math.max(0,1-dt*.9);p.v[0]*=dr;p.v[2]*=dr;p.v[1]=p.v[1]*dr+dt*.6;p.s.position.x+=p.v[0]*dt;p.s.position.y=Math.max(p.s0*.3,p.s.position.y+p.v[1]*dt);p.s.position.z+=p.v[2]*dt;
+ p.s.scale.setScalar(p.s0+(p.s1-p.s0)*(1-Math.pow(1-k,2)));p.s.quaternion.copy(camera.quaternion);p.s.material.opacity=Math.min(1,p.t*4)*Math.pow(1-k,.8);}}
+
+/* ---------------- textures for Earth and Moon (made once, on the first trip) ---------------- */
+function spNoise3(seed){const h=(x,y,z)=>hash(x*127.1+y*311.7+z*74.7+seed*17.3);const f=t=>t*t*(3-2*t);
+ return(x,y,z)=>{const X=Math.floor(x),Y=Math.floor(y),Zf=Math.floor(z),u=f(x-X),v=f(y-Y),w=f(z-Zf);
+  const l=(a,b,t)=>a+(b-a)*t;
+  return l(l(l(h(X,Y,Zf),h(X+1,Y,Zf),u),l(h(X,Y+1,Zf),h(X+1,Y+1,Zf),u),v),l(l(h(X,Y,Zf+1),h(X+1,Y,Zf+1),u),l(h(X,Y+1,Zf+1),h(X+1,Y+1,Zf+1),u),v),w);};}
+function spPlanetTex(kind){
+ const W=kind==='moon'?512:640,H=W/2,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),img=g.createImageData(W,H),d=img.data;
+ const n1=spNoise3(kind==='moon'?3:1),n2=spNoise3(kind==='moon'?9:7);
+ const fbm=(n,x,y,z,o)=>{let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*n(x*f,y*f,z*f);a*=.5;f*=2.03;}return s;};
+ for(let j=0;j<H;j++){const lat=(.5-j/H)*Math.PI,cl=Math.cos(lat),y=Math.sin(lat);
+  for(let i=0;i<W;i++){const lon=i/W*Math.PI*2,x=cl*Math.cos(lon),z=cl*Math.sin(lon),k=(j*W+i)*4;let r,gg,b,a=255;
+   if(kind==='earth'){const e=fbm(n1,x*2.2+5,y*2.2,z*2.2,5),m=fbm(n2,x*4,y*4,z*4,3),pol=Math.abs(lat)>1.22+.12*(m-.5);
+    if(pol){r=gg=b=236;}else if(e>.555){const dry=clamp((m-.42)*2.4+(Math.abs(lat)<.45?.35:0),0,1),hi=clamp((e-.6)*4,0,1);
+     r=58+dry*110+hi*40;gg=112+dry*48+hi*20;b=52+dry*35+hi*30;}
+    else{const dep=clamp((.555-e)*3,0,1);r=22+12*(1-dep);gg=72+40*(1-dep);b=140+40*(1-dep);}}
+   else if(kind==='clouds'){const cv=fbm(n2,x*3+2,y*5,z*3,5);a=clamp((cv-.5)*3.2,0,1)*235;r=gg=b=255;}
+   else{const e=fbm(n1,x*3,y*3,z*3,5),mare=fbm(n2,x*1.6,y*1.6,z*1.6,3);const v=120+e*70-(mare>.55?45:0);r=v;gg=v;b=v*1.02;}
+   d[k]=r;d[k+1]=gg;d[k+2]=b;d[k+3]=a;}}
+ g.putImageData(img,0,0);
+ if(kind==='moon'){let s=11;const rr=()=>(s=(s*9301+49297)%233280)/233280;
+  for(let i=0;i<260;i++){const x=rr()*W,y=H*.08+rr()*H*.84,r=1.5+Math.pow(rr(),3)*26;
+   g.fillStyle='rgba(60,60,62,.35)';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='rgba(225,225,222,.4)';g.lineWidth=Math.max(1,r*.18);g.beginPath();g.arc(x-r*.1,y-r*.1,r,0,7);g.stroke();}}
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;}
+
+/* ---------------- space and Moon scenes ---------------- */
+const SPW={RE:6000,RM:1600,MP:new THREE.Vector3(0,26000,-78000)};
+let SPS=null;// built on first use
+function spaceBuild(){
+ if(SPS)return SPS;
+ const mat=(c,o,glow)=>nowarp(glow?new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}):new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:.05},o||{})));
+ const earthT=spPlanetTex('earth'),cloudT=spPlanetTex('clouds'),moonT=spPlanetTex('moon');
+ const cam=new THREE.PerspectiveCamera(62,1,.5,700000);
+ const stars=()=>{const n=4500,p=new Float32Array(n*3),c=new Float32Array(n*3);for(let i=0;i<n;i++){const u=Math.random()*2-1,a=Math.random()*Math.PI*2,r=Math.sqrt(1-u*u),R=500000;
+   p.set([Math.cos(a)*r*R,u*R,Math.sin(a)*r*R],i*3);const w=.55+Math.random()*.45,t=Math.random();c.set([w*(t<.15?.8:1),w*(t<.15?.85:1),w*(t>.85?.8:1)],i*3);}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(p,3));geo.setAttribute('color',new THREE.BufferAttribute(c,3));
+  const m=nowarp(new THREE.PointsMaterial({size:1.8,sizeAttenuation:false,vertexColors:true,depthWrite:false}));const o=new THREE.Points(geo,m);o.frustumCulled=false;return o;};
+ const atmo=(r,col,pow)=>new THREE.Mesh(new THREE.SphereGeometry(r,64,32),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  uniforms:{c:{value:new THREE.Color(col)},p:{value:pow}},
+  vertexShader:'varying vec3 vN;varying vec3 vV;void main(){vec4 w=modelViewMatrix*vec4(position,1.0);vN=normalize(normalMatrix*normal);vV=normalize(-w.xyz);gl_Position=projectionMatrix*w;}',
+  fragmentShader:'uniform vec3 c;uniform float p;varying vec3 vN;varying vec3 vV;void main(){float f=pow(clamp(1.0+dot(vN,vV)*1.0,0.0,1.0),p);gl_FragColor=vec4(c*f*1.4,f);}'}));
+ const earth=(R)=>{const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.SphereGeometry(R,96,64),mat(0xffffff,{map:earthT,roughness:.85})));
+  const cl=new THREE.Mesh(new THREE.SphereGeometry(R*1.008,96,64),nowarp(new THREE.MeshStandardMaterial({map:cloudT,transparent:true,depthWrite:false,roughness:1})));g.add(cl);g.userData.clouds=cl;
+  g.add(atmo(R*1.06,0x4f9cff,3.2));return g;};
+ // --- space ---
+ const S=new THREE.Scene();S.background=new THREE.Color(0x01020a);
+ const sun=new THREE.DirectionalLight(0xfff6ea,2.6);sun.position.set(80000,30000,40000);S.add(sun,new THREE.AmbientLight(0x2a3550,.55));
+ S.add(stars());
+ const E=earth(SPW.RE);E.rotation.set(1.15,0,.35);S.add(E);
+ const moonM=new THREE.Mesh(new THREE.SphereGeometry(SPW.RM,72,48),mat(0xffffff,{map:moonT,roughness:1}));moonM.position.copy(SPW.MP);S.add(moonM);
+ {const sg=new THREE.Mesh(new THREE.SphereGeometry(9000,32,16),nowarp(new THREE.MeshBasicMaterial({color:0xfff3d6})));sg.position.copy(sun.position).normalize().multiplyScalar(450000);S.add(sg);
+  const halo=new THREE.Sprite(nowarp(new THREE.SpriteMaterial({map:glowTex,color:0xffe0a0,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.8})));halo.scale.set(90000,90000,1);halo.position.copy(sg.position);S.add(halo);}
+ // the orbiting space station: truss, modules, solar wings
+ const iss=new THREE.Group();{const W2=mat(0xe7e7e2,{metalness:.3,roughness:.4}),P=mat(0x22345e,{metalness:.6,roughness:.25,emissive:0x0a1430}),G2=mat(0xc9a54a,{metalness:.8,roughness:.3});
+  const b=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);iss.add(o);return o;};
+  b(110,3,3,W2,0,0,0);for(const x of[-48,-34,34,48])for(const y of[1,-1]){b(10,.3,40,P,x,0,y*22);b(.6,.6,4,W2,x,0,y*2);}
+  for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,12,16),i%2?W2:G2);c.rotation.x=Math.PI/2;c.position.set(-6+i*4,0,6+i*3);iss.add(c);}
+  const c2=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,22,16),W2);c2.rotation.z=Math.PI/2;c2.position.set(0,0,14);iss.add(c2);
+  b(8,.2,14,P,-14,4,14);b(8,.2,14,P,14,4,14);}
+ iss.position.set(260,SPW.RE+900,-1400);iss.rotation.set(.2,.5,.1);S.add(iss);
+ // speed streaks around the camera
+ const NS=260,sp=new Float32Array(NS*6),sd=new Float32Array(NS*3);for(let i=0;i<NS;i++)sd.set([rnd(800),rnd(800),rnd(800)],i*3);
+ const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+ const streaks=new THREE.LineSegments(sg,nowarp(new THREE.LineBasicMaterial({color:0x9fb8ff,transparent:true,opacity:.0,depthWrite:false})));streaks.frustumCulled=false;S.add(streaks);
+ // --- the Moon's surface ---
+ const M=new THREE.Scene();M.background=new THREE.Color(0x000004);
+ const msun=new THREE.DirectionalLight(0xfffaf0,2.3);msun.position.set(-600,380,-260);M.add(msun,new THREE.AmbientLight(0x3a4560,.42),new THREE.HemisphereLight(0x223355,0x444444,.25));
+ M.add(stars());
+ const ME=earth(1500);ME.position.set(5200,9800,-17000);ME.rotation.set(.3,2.2,0);M.add(ME);
+ const CR=[];{let s=5;const rr=()=>(s=(s*9301+49297)%233280)/233280;for(let i=0;i<70;i++){const r=6+Math.pow(rr(),2.4)*120,a=rr()*Math.PI*2,d=70+rr()*1000;CR.push([Math.cos(a)*d,Math.sin(a)*d,r,r*(.18+rr()*.1)]);}}
+ const moonH=(x,z)=>{let h=1.4*Math.sin(x*.012)*Math.cos(z*.0105)+.7*Math.sin(x*.029+z*.023)+.25*Math.sin(x*.11-z*.07);
+  for(const[cx,cz,r,dp]of CR){const dx=x-cx,dz=z-cz,q=(dx*dx+dz*dz)/(r*r);if(q>3.2)continue;const d=Math.sqrt(q);h+=d<1?dp*(d*d-1)+dp*.3:dp*.3*Math.exp(-Math.pow((d-1)/.22,2));}
+  for(const[fx,fz,fr]of[[0,0,45],[150,-190,52]]){const c=Math.hypot(x-fx,z-fz);if(c<fr){const k=clamp((fr-c)/22,0,1);h*=1-k;}}return h;};
+ const mt=spTex(256,256,(c,W,H)=>{const im=c.createImageData(W,H);for(let i=0;i<W*H;i++){const v=150+Math.random()*60;im.data.set([v,v,v,255],i*4);}c.putImageData(im,0,0);});
+ mt.wrapS=mt.wrapT=THREE.RepeatWrapping;mt.repeat.set(220,220);
+ const tg=new THREE.PlaneGeometry(2600,2600,220,220);tg.rotateX(-Math.PI/2);
+ {const p=tg.attributes.position,col=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i);p.setY(i,moonH(x,z));const v=.47+.08*Math.sin(x*.05)*Math.cos(z*.043)+.05*Math.random();col.set([v,v,v*1.01],i*3);}
+  tg.setAttribute('color',new THREE.BufferAttribute(col,3));tg.computeVertexNormals();}
+ M.add(new THREE.Mesh(tg,mat(0xffffff,{map:mt,vertexColors:true,roughness:1})));
+ {const rk=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),mat(0x8d8c88,{roughness:1,flatShading:true}),340);let s=8;const rr=()=>(s=(s*9301+49297)%233280)/233280;const o=new THREE.Object3D();
+  for(let i=0;i<340;i++){const a=rr()*Math.PI*2,d=25+Math.pow(rr(),.7)*900,x=Math.cos(a)*d,z=Math.sin(a)*d,k=.15+Math.pow(rr(),3)*2.2;o.position.set(x,moonH(x,z)+k*.2,z);o.rotation.set(rr()*6,rr()*6,rr()*6);o.scale.set(k*(1+rr()*.6),k*(.5+rr()*.5),k);o.updateMatrix();rk.setMatrixAt(i,o.matrix);}M.add(rk);}
+ // Moon Station: domes, tunnels, antenna and its own launch pad
+ const base=new THREE.Group();{const W2=mat(0xf1f0ec,{roughness:.5}),K=mat(0x2b2f36),A=mat(0xd7262e),GL=mat(0x8fd0ff,{emissive:0x3a8ad0,emissiveIntensity:.8,roughness:.2});
+  const dome=(r,x,z)=>{const d=new THREE.Mesh(new THREE.SphereGeometry(r,28,14,0,Math.PI*2,0,Math.PI/2),W2);d.position.set(x,0,z);base.add(d);const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.35,8,32),A);ring.rotation.x=Math.PI/2;ring.position.set(x,.3,z);base.add(ring);
+   const w=new THREE.Mesh(new THREE.BoxGeometry(r*.5,1.2,.3),GL);w.position.set(x,r*.45,z+r*.9);base.add(w);};
+  dome(9,0,0);dome(6,20,4);dome(6,-18,6);
+  for(const[x,z,ry]of[[10,2,0],[-9,3,0]]){const t=new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,9,12),W2);t.rotation.z=Math.PI/2;t.position.set(x,1.6,z);base.add(t);}
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,22,8),K);m.position.set(4,11,-6);base.add(m);
+  const dish=new THREE.Mesh(new THREE.SphereGeometry(3.4,16,8,0,Math.PI*2,0,Math.PI/2.6),nowarp(new THREE.MeshStandardMaterial({color:0xeeeeee,side:THREE.DoubleSide})));dish.position.set(4,20,-6);dish.rotation.set(-2.2,0,0);base.add(dish);
+  const pad=new THREE.Mesh(new THREE.CylinderGeometry(14,14,.4,32),mat(0x8a8984));pad.position.set(0,.2,-40);base.add(pad);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(10,2.5),nowarp(new THREE.MeshBasicMaterial({map:spTex(1024,256,(c,W,H)=>{c.fillStyle='#0f1b2d';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.font='800 118px "Barlow Condensed",Barlow,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('MOON STATION',W/2,H/2);})})));
+  sign.position.set(0,10.5,8.9);base.add(sign);}
+ base.position.set(150,0,-180);base.traverse(o=>{if(o.isMesh)o.position.y+=0;});M.add(base);
+ base.children.forEach(o=>{o.position.y+=moonH(base.position.x+o.position.x,base.position.z+o.position.z);});
+ // a flag by the landing spot
+ const flagT=spTex(512,320,(c,W,H)=>{c.fillStyle=vehColor?.()||'#d7262e';c.fillRect(0,0,W,H);c.fillStyle='#fff';c.fillRect(0,H*.42,W,H*.16);c.font='800 88px "Barlow Condensed",Barlow,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#111';c.fillText('LANE SPLITTER',W/2,H/2+2);});
+ const flag=new THREE.Group();{const p=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,3.2,8),mat(0xdddddd,{metalness:.6}));p.position.y=1.6;flag.add(p);
+  const cl=new THREE.Mesh(new THREE.PlaneGeometry(1.8,1.1,8,1),nowarp(new THREE.MeshStandardMaterial({map:flagT,side:THREE.DoubleSide,roughness:.8})));cl.position.set(.9,2.6,0);flag.add(cl);
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.8,6),mat(0xdddddd));bar.rotation.z=Math.PI/2;bar.position.set(.9,3.15,0);flag.add(bar);}
+ flag.position.set(-9,moonH(-9,-7),-7);flag.rotation.y=.6;M.add(flag);
+ // dust puffs
+ const dustM=nowarp(new THREE.SpriteMaterial({map:cloud,color:0xb8b6b0,transparent:true,depthWrite:false,opacity:0}));const dust=[];for(let i=0;i<40;i++){const s=new THREE.Sprite(dustM.clone());s.visible=false;M.add(s);dust.push({s,t:9});}
+ // astronaut
+ const astro=makeAstronaut(mat);M.add(astro.g);
+ SPS={cam,S,E,moonM,iss,streaks,sp,sd,NS,M,ME,moonH,astro,dust,mat,craftS:null,craftM:null,flag};
+ return SPS;
+}
+function makeAstronaut(mat){
+ const g=new THREE.Group(),W=mat(0xf4f4f0,{roughness:.6}),G=mat(0x2a2a2a,{roughness:.5}),V=mat(0xd9a640,{metalness:.9,roughness:.15}),A=mat(0xd7262e),P=mat(0xc9c9c4);
+ const m=(geo,mm,x,y,z,par=g)=>{const o=new THREE.Mesh(geo,mm);o.position.set(x,y,z);par.add(o);return o;};
+ const body=new THREE.Group();body.position.y=1.0;g.add(body);
+ m(new THREE.CylinderGeometry(.33,.3,.72,14),W,0,.15,0,body);m(new THREE.SphereGeometry(.33,14,10),W,0,.52,0,body).scale.y=.6;
+ m(new THREE.CylinderGeometry(.34,.34,.08,14),A,0,.2,0,body);
+ m(new THREE.BoxGeometry(.5,.62,.28),P,0,.22,-.3,body);m(new THREE.BoxGeometry(.3,.18,.06),G,0,.25,.33,body);
+ const head=new THREE.Group();head.position.y=.82;body.add(head);
+ m(new THREE.SphereGeometry(.27,18,14),W,0,0,0,head);const vis=m(new THREE.SphereGeometry(.2,16,12),V,0,.01,.12,head);vis.scale.set(1,.8,.7);
+ const limb=(x,y,len,r)=>{const p=new THREE.Group();p.position.set(x,y,0);const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r*.9,len,10),W);o.position.y=-len/2;p.add(o);const e=new THREE.Mesh(new THREE.SphereGeometry(r*1.15,10,8),G);e.position.y=-len;p.add(e);return p;};
+ const aL=limb(-.42,.42,.62,.1),aR=limb(.42,.42,.62,.1);body.add(aL,aR);
+ const lL=limb(-.15,-.2,.78,.13),lR=limb(.15,-.2,.78,.13);body.add(lL,lR);
+ g.traverse(o=>{if(o.isMesh)o.castShadow=true;});
+ return{g,body,head,aL,aR,lL,lR,x:6,z:8,y:0,vy:0,vx:0,vz:0,h:Math.PI,phase:0,air:false};
+}
+// a copy of your jet for space, drawn without the road's curve
+function spaceJet(){const J=buildJetMesh(JET,jetColor(JET)),seen=new Map();
+ J.g.traverse(o=>{if(!o.isMesh&&!o.isPoints)return;const f=m=>{if(!m)return m;if(!seen.has(m))seen.set(m,nowarp(m.clone()));return seen.get(m);};o.material=Array.isArray(o.material)?o.material.map(f):f(o.material);});
+ if(J.ck)J.ck.visible=false;if(J.body)J.body.visible=true;if(J.setGear)J.setGear(0);if(J.ms)J.ms.forEach(m=>m.visible=false);return J;}
+
+/* ---------------- UI ---------------- */
+const SPUI=(()=>{const el=document.createElement('div');el.id='spUI';
+ el.innerHTML='<div id="spInfo"><b></b><span></span></div><div id="spHelp"></div><button type="button" id="spAct"></button><div id="spBtns"><button type="button" id="spB1"></button><button type="button" id="spB2"></button></div>';
+ document.body.appendChild(el);const fade=document.createElement('div');fade.id='spFade';document.body.appendChild(fade);
+ const q=id=>el.querySelector(id);const r={el,fade,title:q('#spInfo b'),sub:q('#spInfo span'),help:q('#spHelp'),act:q('#spAct'),b1:q('#spB1'),b2:q('#spB2'),c:{}};
+ r.act.addEventListener('click',e=>{e.preventDefault();spaceAction();});
+ const hold=(b,k)=>{b.addEventListener('pointerdown',e=>{e.preventDefault();SPACE[k]=true;if(b===r.b1&&SPACE.phase==='moon')spaceJump();b.classList.add('on');});['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,()=>{SPACE[k]=false;b.classList.remove('on');}));};
+ hold(r.b1,'boost');hold(r.b2,'brake');
+ return r;})();
+function spSet(k,v,prop='textContent'){const c=SPUI.c;if(c[k]===v)return;c[k]=v;const e={title:SPUI.title,sub:SPUI.sub,help:SPUI.help,act:SPUI.act,b1:SPUI.b1,b2:SPUI.b2}[k];if(k==='act'||k==='b1'||k==='b2'){e.hidden=!v;}e[prop]=v;}
+
+/* ---------------- Earth side: station placement, the gate prompt, jet altitude hint ---------------- */
+function spaceZone(){if(state!=='play'||JET||PASS||SPACE.on)return false;const me=meTarget();if(WALK&&(WALK.fly||WALK.swim||WALK.boat))return false;
+ const a=spcBase(me.s),l=me.s-a;if(!(me.x>2.5&&me.x<175&&l>SPX.GATE-75&&l<2365))return false;return WALK||Math.abs(B.v)<2.5;}
+function spaceWorld(dt){
+ const me=state==='menu'?{s:B.s,x:B.x}:meTarget(),a=spcBase(me.s),near=Math.abs(me.s-(a+SPX.PL))<3200;
+ SPC.g.visible=near;if(near)SPC.g.position.set(0,0,-a);
+ SPC.lampM.emissiveIntensity=.3+NIGHT*2.2;
+ if(state!=='play'||!dt)return;
+ const l=me.s-a;
+ if(!JET&&l>SPX.GATE-900&&l<SPX.GATE-500&&SPACE.hint!==a){SPACE.hint=a;pop('Space Station ahead','Stop by the gate on the right to fly a rocket to the Moon');}
+ if(JET&&JS&&!JS.ground&&!JS.dead){if(JS.P.y>1050&&!SPACE.jetHint){SPACE.jetHint=true;pop('Keep climbing','Space starts at 1,900 m · fly to the Moon');}else if(JS.P.y<600)SPACE.jetHint=false;}
+}
+
+/* ---------------- starting a trip ---------------- */
+function spaceEnter(){SPACE.on=true;SPACE.prevState=state;state='space';document.body.classList.add('inspace');clearInput();for(const k in keys)keys[k]=false;passKey='update';$('passUI').hidden=true;SPACE.boost=SPACE.brake=false;SPUI.c={};}
+function moonLaunch(){
+ if(!spaceZone())return;
+ spaceEnter();SPACE.craft='rocket';SPACE.phase='launch';SPACE.t=0;SPACE.base=spcBase(meTarget().s);SPACE.landed=false;
+ SPC.R.g.position.y=2.5;SPC.R.top.visible=SPC.R.low.visible=true;
+ if(WALK)WALK.v=WALK.vx=WALK.vs=0;else B.v=0;
+}
+function spaceFromJet(){
+ if(SPACE.on||state!=='play'||!JET||!JS)return;
+ spaceEnter();SPACE.craft='jet';SPACE.landed=false;
+ spaceFlightStart('earth');
+ pop('You left the atmosphere','Fly to the Moon · '+(isTouch?'tap AUTOPILOT':'G for autopilot'));
+}
+function spaceFlightStart(from){
+ const W=spaceBuild();
+ if(W.craftS){W.S.remove(W.craftS.g);W.craftS=null;}
+ const holder=new THREE.Group(),inner=new THREE.Group();holder.add(inner);
+ let C;if(SPACE.craft==='jet'){const J=spaceJet();inner.add(J.g);C={g:holder,inner,J,len:JET.liner?JET.len*JET.sc:JET.len};}
+ else{const R=makeRocket(W.mat,0xd7262e);R.low.visible=false;R.top.position.y=-12;R.g.rotation.x=-Math.PI/2;inner.add(R.g);C={g:holder,inner,R,len:30};}
+ W.S.add(holder);W.craftS=C;
+ SPACE.phase='space';SPACE.t=0;SPACE.v=from==='earth'?260:220;SPACE.auto=SPACE.craft==='rocket';SPACE.target=from==='earth'?'moon':'earth';
+ if(from==='earth'){SPACE.P.set(0,SPW.RE+(SPACE.craft==='rocket'?40:130),0);SPACE.Q.setFromEuler(new THREE.Euler(SPACE.craft==='rocket'?Math.PI/2:.5,0,0));}
+ else{const up=SPN.set(0,0,0).sub(SPW.MP).normalize();SPACE.P.copy(SPW.MP).addScaledVector(up,SPW.RM+160);SPQ.setFromUnitVectors(SPN2.set(0,0,-1),up);SPACE.Q.copy(SPQ);}
+ SPACE.Qc.copy(SPACE.Q);SPACE.look.yaw=SPACE.look.pitch=0;
+}
+
+/* ---------------- the per-frame trip ---------------- */
+function spaceWorldCam(dt){// launch cinematic, drawn in the road world
+ if(!SPACE.on||SPACE.phase!=='launch')return;
+ const t=SPACE.t+=paused?0:dt,R=SPC.R,a=SPACE.base,rz=-(a+SPX.PL);
+ const lift=t<3.2?0:.5*15*Math.pow(t-3.2,2);R.g.position.y=2.5+lift;
+ if(t>2.4)flameFx(R,[R.fMain,...R.fBoost],t,t<3.2?.5+(t-2.4)*.6:1.15);
+ if(!paused&&dt){spcPuffStep(dt);for(let q=0;q<2;q++)if(t>2.2&&lift<140&&Math.random()<.8){const ang=Math.random()*Math.PI*2,sp=8+Math.random()*14;
+   if(Math.random()<.5)smoke.emit(SPX.PX+rnd(6),2+Math.random()*2,rz+rnd(6),Math.cos(ang)*sp,1.5+Math.random()*3,Math.sin(ang)*sp,3.5,4,16);
+   spcPuff(SPX.PX+rnd(6),4+Math.random()*3,SPX.PL+rnd(6),Math.cos(ang)*sp,1+Math.random()*3,Math.sin(ang)*sp,4+Math.random()*3,9,30);}
+  if(t>3.2&&lift<500&&Math.random()<.5)spcPuff(SPX.PX+rnd(2),Math.max(4,R.g.position.y-14),SPX.PL+rnd(2),rnd(3),-4,rnd(3),2.5,5,12);}
+ if(!paused&&t>3.2&&Math.random()<.9)glow.emit(SPX.PX+rnd(2),R.g.position.y-6,rz+rnd(2),rnd(4),-30,rnd(4),.35,6,2);
+ const cd=['3','2','1'];const k=Math.floor(t);if(t<3&&SPACE.cd!==k){SPACE.cd=k;pop(cd[k],k===0?'Launch sequence started':'');}
+ if(t>=3.2&&SPACE.cd!==9){SPACE.cd=9;pop('Liftoff!','');}
+ const shake=t>2.4&&t<9?(t<3.2?.05:.22)*(1-Math.min(1,(t-3.2)/6)):0;
+ camera.position.set(58+rnd(shake),4.5+rnd(shake),rz+150+rnd(shake));
+ camera.up.set(0,1,0);camera.lookAt(SPX.PX,Math.min(R.g.position.y+30,R.g.position.y*.65+40),rz);
+ spSet('title',t<3.2?'T – '+Math.max(1,Math.ceil(3.2-t)):'LIFTOFF');spSet('sub','Space Station · rocket to the Moon');spSet('help',isTouch?'':'G skips ahead');spSet('act','SKIP');spSet('b1','');spSet('b2','');
+ SPACE.fade=t>11?Math.min(1,(t-11)/1.2):0;SPACE.fadeCol='#fff';
+ if(t>12.4){flameFx(R,[],t);R.g.position.y=2.5;spaceFlightStart('earth');SPACE.fade=1;}
+}
+function spaceFrame(dt){
+ const W=spaceBuild(),c=W.cam,el=renderer.domElement,ar=el.clientWidth/Math.max(1,el.clientHeight);
+ if(Math.abs(c.aspect-ar)>1e-3){c.aspect=ar;c.updateProjectionMatrix();}
+ if(c.fov!==S.fov){c.fov=clamp(S.fov,50,90);c.updateProjectionMatrix();}
+ const d=paused?0:dt;
+ if(SPACE.fade>0&&d)SPACE.fade=Math.max(0,SPACE.fade-d*1.1);
+ if(SPACE.phase==='space')spaceFly(W,d);
+ else if(SPACE.phase==='moon'||SPACE.phase==='moonLaunch')moonWalk(W,d);
+ renderer.render(SPACE.phase==='space'?W.S:W.M,c);
+}
+function spaceFly(W,dt){
+ const C=W.craftS,P=SPACE.P,Q=SPACE.Q;SPACE.t+=dt;
+ const toM=SPN.copy(SPW.MP).sub(P),dM=toM.length(),altM=dM-SPW.RM,dE=P.length(),altE=dE-SPW.RE;
+ const goal=SPACE.target==='moon'?SPW.MP:SPN2.set(0,0,0),gd=SPACE.target==='moon'?altM:altE;
+ // steering
+ let pin=0,rin=0;
+ if(SPACE.auto){
+  const want=SPN2.copy(goal).sub(P).normalize();
+  if(SPACE.craft==='rocket'&&SPACE.target==='moon'&&SPACE.t<4)want.copy(P).normalize().lerp(want,SPACE.t/4).normalize();
+  SPQ.setFromUnitVectors(_spF.set(0,0,-1),want);
+  // keep the craft's roll steady: slerp toward the look rotation
+  Q.slerp(SPQ,Math.min(1,dt*(SPACE.t<4?1.2:.9)));
+  let vt=clamp(gd*.55,320,SPACE.skip?26000:9500);if(SPACE.craft==='rocket'&&SPACE.target==='moon'&&SPACE.t<5&&!SPACE.skip)vt=Math.min(vt,250+SPACE.t*320);SPACE.v+=(vt-SPACE.v)*Math.min(1,dt*(vt>SPACE.v?.9:2.2));
+ }else{
+  pin=keys.thr||keys.brk?(keys.thr?1:0)-(keys.brk?1:0):(stickId===null?0:stickY);rin=steerAxis();
+  Q.multiply(SPQ.setFromAxisAngle(_spX,pin*1.25*dt*(+S.jetSens||1)));
+  Q.multiply(SPQ.setFromAxisAngle(_spY,-rin*1.05*dt*(+S.jetSens||1)));Q.normalize();
+  const boost=!!keys.wheelie||SPACE.boost,brake=!!keys.burn||SPACE.brake;
+  const vt=boost?9500:brake?90:650;SPACE.v+=(vt-SPACE.v)*Math.min(1,dt*(boost?.55:brake?1.6:.5));
+ }
+ SPACE.bank+=(-rin*.55-SPACE.bank)*Math.min(1,dt*3);C.inner.rotation.z=SPACE.bank;
+ const F=_spF.set(0,0,-1).applyQuaternion(Q);P.addScaledVector(F,SPACE.v*dt);
+ C.g.position.copy(P);C.g.quaternion.copy(Q);
+ // craft details: flames or afterburners
+ const thr=clamp(SPACE.v/9500,0,1);
+ if(C.R)flameFx(C.R,[C.R.fTop],SPACE.t,.5+thr*.9);
+ if(C.J&&C.J.ab)C.J.ab.forEach(o=>{o.visible=true;const f=.7+thr*1.4+Math.sin(SPACE.t*41)*.06;o.scale.set(.8+thr*.5,f,.8+thr*.5);if(o.material)o.material.opacity=.4+thr*.6;});
+ // the station slowly turns, the clouds drift
+ W.iss.rotation.y+=dt*.04;W.E.userData.clouds.rotation.y+=dt*.004;W.moonM.rotation.y+=dt*.002;
+ // camera: chase from behind, drag to look around
+ SPACE.Qc.slerp(Q,Math.min(1,dt*4));
+ const L=SPACE.look;if(L.id===null&&!SPACE.auto){L.yaw*=1-Math.min(1,dt*1.5);L.pitch*=1-Math.min(1,dt*1.5);}
+ const sc=Math.max(1,C.len/16),off=_spO.set(0,5*sc,24*sc).applyAxisAngle(_spX,L.pitch).applyAxisAngle(_spY,L.yaw);
+ const cam=W.cam;
+ if(SPACE.craft==='rocket'&&SPACE.target==='moon'&&SPACE.t<6.5&&!SPACE.skip){const r=_spO.copy(P).normalize();cam.position.copy(P).addScaledVector(r,70).add(SPN2.set(60,0,30));cam.up.set(0,0,-1);cam.lookAt(SPN2.copy(P).addScaledVector(r,-60));}
+ else{cam.position.copy(off.applyQuaternion(SPACE.Qc)).add(P);
+ cam.up.set(0,1,0).applyQuaternion(SPACE.Qc);cam.lookAt(_spO.set(0,2*sc,-14*sc).applyQuaternion(SPACE.Qc).add(P));}
+ // streaks: points near the camera smear backwards with speed
+ {const pa=W.streaks.geometry.attributes.position,a=pa.array,sd=W.sd,len=Math.min(60,SPACE.v*.012);
+  for(let i=0;i<W.NS;i++){let x=sd[i*3]-F.x*SPACE.v*dt,y=sd[i*3+1]-F.y*SPACE.v*dt,z=sd[i*3+2]-F.z*SPACE.v*dt;
+   if(x*x+y*y+z*z>400*400){x=F.x*380+rnd(700);y=F.y*380+rnd(700);z=F.z*380+rnd(700);}sd[i*3]=x;sd[i*3+1]=y;sd[i*3+2]=z;
+   a.set([P.x+x,P.y+y,P.z+z,P.x+x-F.x*len,P.y+y-F.y*len,P.z+z-F.z*len],i*6);}
+  pa.needsUpdate=true;W.streaks.material.opacity=clamp((SPACE.v-1200)/6000,0,.7);}
+ // arrivals
+ const kmScale=4.9,toKm=x=>Math.round(Math.max(0,x)*kmScale).toLocaleString();
+ spSet('title',SPACE.target==='moon'?(altM<2500?'MOON APPROACH':'SPACE'):(altE<2500?'EARTH APPROACH':'HEADING HOME'));
+ spSet('sub',(SPACE.target==='moon'?'Moon '+toKm(altM):'Earth '+toKm(altE))+' km · '+Math.round(SPACE.v*kmScale*3.6).toLocaleString()+' km/h'+(SPACE.auto?' · autopilot':''));
+ if(SPACE.craft==='rocket'){spSet('act',gd>2600?'SKIP AHEAD':'');spSet('help',isTouch?'':'Drag to look around · G skips ahead');spSet('b1','');spSet('b2','');}
+ else{const landable=SPACE.target==='moon'&&altM<900,home=altE<900&&(SPACE.target==='earth'||SPACE.t>10);
+  spSet('act',landable?'LAND ON THE MOON':home?'RE-ENTER EARTH':SPACE.auto?'AUTOPILOT OFF':SPACE.target==='moon'?'AUTOPILOT TO MOON':'AUTOPILOT HOME');
+  spSet('help',isTouch?'':'W/S pitch · A/D turn · Shift boost · Space brake · G '+(landable?'land':home?'re-enter':'autopilot'));spSet('b1','BOOST');spSet('b2','BRAKE');}
+ if(SPACE.target==='moon'&&(altM<70||SPACE.craft==='rocket'&&altM<380)){moonArrive();return;}
+ if(SPACE.target==='earth'&&altM<15){SPACE.P.copy(SPW.MP).addScaledVector(SPN.copy(SPACE.P).sub(SPW.MP).normalize(),SPW.RM+15);}
+ if(altE<40||(SPACE.target==='earth'&&SPACE.auto&&altE<420)){spaceHome();return;}
+ if(SPACE.target==='moon'&&SPACE.auto&&SPACE.craft==='jet'&&altM<330)moonArrive();
+}
+const _spF=new THREE.Vector3(),_spO=new THREE.Vector3(),_spX=new THREE.Vector3(1,0,0),_spY=new THREE.Vector3(0,1,0);
+function moonArrive(){
+ const W=spaceBuild();SPACE.phase='moon';SPACE.t=0;SPACE.fade=1;SPACE.fadeCol='#000';SPACE.landed=true;SPACE.skip=false;
+ if(W.craftM){W.M.remove(W.craftM.g);W.craftM=null;}
+ const g=new THREE.Group();let C;
+ if(SPACE.craft==='rocket'){const R=makeRocket(W.mat,0xd7262e);R.low.visible=false;R.top.position.y=0;R.g.position.y=4.5;g.add(R.g);
+  // landing legs
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,t0=new THREE.Vector3(Math.cos(a)*2.9,7.5,Math.sin(a)*2.9),f0=new THREE.Vector3(Math.cos(a)*5,.2,Math.sin(a)*5),dv=f0.clone().sub(t0);
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,dv.length(),8),W.mat(0x9aa1a8,{metalness:.6}));leg.position.copy(t0).addScaledVector(dv,.5);leg.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dv.normalize());g.add(leg);
+   const foot=new THREE.Mesh(new THREE.CylinderGeometry(.7,.8,.25,12),W.mat(0x9aa1a8));foot.position.set(Math.cos(a)*5,.12,Math.sin(a)*5);g.add(foot);}
+  C={g,R,h:34};}
+ else{const J=spaceJet();if(J.setGear)J.setGear(1);g.add(J.g);J.g.position.y=JET.gearH||1.6;C={g,J,h:6};}
+ g.position.set(0,W.moonH(0,0),0);g.rotation.y=.4;W.M.add(g);W.craftM=C;
+ const A=W.astro;A.x=7;A.z=9;A.y=W.moonH(A.x,A.z);A.vx=A.vz=A.vy=0;A.h=Math.PI*.9;A.g.visible=true;SPACE.look.yaw=A.h+Math.PI;SPACE.look.pitch=-.18;
+ pop('Welcome to the Moon','You landed '+(SPACE.craft==='rocket'?'the rocket':'your jet')+' · gravity is one sixth of Earth\'s');
+ B.score=(B.score||0)+5000;
+}
+function moonWalk(W,dt){
+ const A=W.astro,L=SPACE.look,C=W.craftM;SPACE.t+=dt;
+ if(SPACE.phase==='moonLaunch'){
+  const t=SPACE.t,up=Math.max(0,t-1.2);C.g.position.y=W.moonH(0,0)+.5*9*up*up;
+  if(C.R)flameFx(C.R,[C.R.fTop],t,t<1.2?.4:1);
+  if(C.J&&C.J.ab)C.J.ab.forEach(o=>{o.visible=true;o.scale.set(1.2,2.2,1.2);});
+  if(t>1.2&&dt)for(const p of W.dust)if(p.t>1.6&&Math.random()<.3){p.t=0;p.s.visible=true;p.s.position.set(rnd(10),W.moonH(0,0)+.5,rnd(10));p.v=[rnd(14),1+Math.random()*2,rnd(14)];break;}
+  if(t>3.6)SPACE.fade=Math.min(1,(t-3.6)/.8),SPACE.fadeCol='#000';
+  if(t>4.5){spaceFlightStart('moon');SPACE.fade=1;}
+ }else{
+  // walking: input relative to the camera, low gravity, big hops
+  const fw=keys.thr||keys.brk?(keys.thr?1:0)-(keys.brk?1:0):stickY,lat=steerAxis(),mag=Math.min(1,Math.hypot(fw,lat));
+  const run=!!keys.wheelie||(stickId!==null&&mag>.9),sp=(run?5.2:2.6)*mag,cy=L.yaw+Math.PI,fx=Math.sin(cy),fz=Math.cos(cy),dirx=fx*fw-fz*lat,dirz=fz*fw+fx*lat,dl=Math.hypot(dirx,dirz)||1;
+  const ax=A.air?1.4:7;A.vx+=((dirx/dl)*sp-A.vx)*Math.min(1,dt*ax);A.vz+=((dirz/dl)*sp-A.vz)*Math.min(1,dt*ax);
+  if(mag>.05)A.h=Math.atan2(A.vx,A.vz);
+  A.x=clamp(A.x+A.vx*dt,-1200,1200);A.z=clamp(A.z+A.vz*dt,-1200,1200);
+  // bump into the craft and the station domes
+  for(const[ox,oz,r]of[[0,0,SPACE.craft==='rocket'?4.2:3],[150,-180,9.6],[170,-176,6.6],[132,-174,6.6]]){const dx=A.x-ox,dz=A.z-oz,dd=Math.hypot(dx,dz);if(dd<r){A.x=ox+dx/dd*r;A.z=oz+dz/dd*r;}}
+  const gy=W.moonH(A.x,A.z);A.vy-=1.62*dt;A.y+=A.vy*dt;
+  if(A.y<=gy){if(A.air&&A.vy<-1.2)puff(W,A.x,gy,A.z,3);A.y=gy;A.vy=0;A.air=false;}else if(A.y>gy+.05)A.air=true;
+  // hop while you walk: the classic moon bounce
+  if(!A.air&&mag>.2&&dt){A.hop=(A.hop||0)+dt*(run?2.4:1.7);if(A.hop>1){A.hop=0;A.vy=run?1.4:.9;A.air=true;if(Math.random()<.6)puff(W,A.x,gy,A.z,1);}}
+  // pose
+  A.g.position.set(A.x,A.y,A.z);A.g.rotation.y=A.h;A.phase+=dt*(A.air?2:Math.hypot(A.vx,A.vz)*2.2);
+  const sw=A.air?.35:Math.sin(A.phase)*.6*Math.min(1,Math.hypot(A.vx,A.vz)/2);A.lL.rotation.x=sw;A.lR.rotation.x=-sw;A.aL.rotation.x=-sw*.8;A.aR.rotation.x=sw*.8;A.aL.rotation.z=-.25;A.aR.rotation.z=.25;
+  A.body.rotation.x=A.air?-.12:.05;
+ }
+ // dust
+ for(const p of W.dust){if(!p.s.visible)continue;p.t+=dt;p.s.position.x+=p.v[0]*dt;p.s.position.y+=p.v[1]*dt;p.s.position.z+=p.v[2]*dt;p.v[1]-=1.62*dt;const k=p.t/1.6;p.s.material.opacity=.5*(1-k);p.s.scale.setScalar(.6+k*2.4);if(k>=1)p.s.visible=false;}
+ W.ME.userData.clouds.rotation.y+=dt*.01;
+ // camera: third person, orbit with mouse or a finger
+ const cam=W.cam,tgt=_spO.set(A.x,A.y+1.55,A.z),dist=SPACE.phase==='moonLaunch'?22:5.8;
+ const pc=Math.cos(L.pitch),ox=Math.sin(L.yaw)*pc*dist,oz=Math.cos(L.yaw)*pc*dist,oy=-Math.sin(L.pitch)*dist;
+ cam.position.set(tgt.x+ox,tgt.y+oy,tgt.z+oz);const gy2=W.moonH(cam.position.x,cam.position.z)+.4;if(cam.position.y<gy2)cam.position.y=gy2;
+ cam.up.set(0,1,0);if(SPACE.phase==='moonLaunch'){cam.lookAt(0,C.g.position.y+12,0);}else cam.lookAt(tgt);
+ // prompts
+ const dC=Math.hypot(A.x,A.z),nearC=dC<(SPACE.craft==='rocket'?10:12);
+ spSet('title','THE MOON');
+ spSet('sub',SPACE.phase==='moonLaunch'?'Lift-off':nearC?(SPACE.craft==='rocket'?'Your rocket':'Your '+JET.name):'Gravity 1/6 · '+(SPACE.craft==='rocket'?'rocket':'jet')+' '+Math.round(dC)+' m');
+ spSet('act',SPACE.phase==='moonLaunch'?'':nearC?(SPACE.craft==='rocket'?'FLY HOME':'TAKE OFF'):'');
+ spSet('help',isTouch?'':SPACE.phase==='moonLaunch'?'':'WASD walk · Shift run · Space jump · click to look with the mouse'+(nearC?' · G '+(SPACE.craft==='rocket'?'fly home':'take off'):''));
+ spSet('b1','JUMP');spSet('b2','');
+}
+function puff(W,x,y,z,n){for(const p of W.dust){if(n<=0)break;if(p.s.visible)continue;p.t=0;p.s.visible=true;p.s.position.set(x+rnd(.6),y+.15,z+rnd(.6));p.v=[rnd(1.6),.4+Math.random()*.5,rnd(1.6)];n--;}}
+function spaceJump(){if(state!=='space'||paused)return;const W=SPS;if(SPACE.phase!=='moon'||!W)return;const A=W.astro;if(A.y>W.moonH(A.x,A.z)+.6)return;A.vy=3.3;A.air=true;A.hop=0;puff(W,A.x,A.y,A.z,3);}
+function spaceAction(){
+ if(state!=='space'||paused)return;
+ const W=SPS;
+ if(SPACE.phase==='launch'){SPACE.t=Math.max(SPACE.t,11);return;}
+ if(SPACE.phase==='space'){
+  const altM=SPN.copy(SPW.MP).sub(SPACE.P).length()-SPW.RM,altE=SPACE.P.length()-SPW.RE;
+  if(SPACE.craft==='rocket'){SPACE.skip=true;return;}
+  if(SPACE.target==='moon'&&altM<900){moonArrive();return;}
+  if(altE<900&&(SPACE.target==='earth'||SPACE.t>10)){spaceHome();return;}
+  SPACE.auto=!SPACE.auto;pop(SPACE.auto?'Autopilot on':'Autopilot off',SPACE.auto?(SPACE.target==='moon'?'Heading for the Moon':'Heading home to Earth'):'');return;}
+ if(SPACE.phase==='moon'&&W){const A=W.astro;if(Math.hypot(A.x,A.z)<(SPACE.craft==='rocket'?10:12)){SPACE.phase='moonLaunch';SPACE.t=0;A.g.visible=true;SPACE.look.pitch=-.35;}}
+}
+// back on Earth: rockets come down at the Space Station, jets drop back into the sky where they left
+function spaceHome(){
+ const W=SPS;SPACE.fade=1;SPACE.fadeCol='#fff';
+ if(W&&W.craftS){W.S.remove(W.craftS.g);W.craftS=null;}if(W&&W.craftM){W.M.remove(W.craftM.g);W.craftM=null;}
+ const craft=SPACE.craft,went=SPACE.landed;
+ spaceLeave();
+ if(craft==='jet'&&JET&&JS){const f=_spF.set(0,0,-1).applyQuaternion(JS.Q);f.y=0;if(f.lengthSq()<1e-4)f.set(0,0,-1);f.normalize();const yaw=Math.atan2(-f.x,-f.z);
+  JS.Q.setFromEuler(new THREE.Euler(-.12,yaw,0,'YXZ'));JS.P.y=Math.min(JS.P.y,1780);JS.v=Math.max(JS.v||0,170);JS.vy=0;JS.pr=JS.rr=0;JS.ground=false;}
+ pop(went?'Welcome home':'Back on Earth',went?'Moon landing +5,000':'');
+}
+function spaceLeave(){
+ SPACE.on=false;SPACE.phase='';state='play';document.body.classList.remove('inspace');clearInput();for(const k in keys)keys[k]=false;camS.ok=false;passKey='update';
+ SPC.R.g.position.y=2.5;flameFx(SPC.R,[],0);SPC.puffs.forEach(p=>p.s.visible=false);SPACE.skip=false;SPUI.c={};if(document.pointerLockElement===renderer.domElement)document.exitPointerLock?.();
+}
+function spaceAbort(){if(!SPACE.on)return;const W=SPS;if(W&&W.craftS){W.S.remove(W.craftS.g);W.craftS=null;}if(W&&W.craftM){W.M.remove(W.craftM.g);W.craftM=null;}spaceLeave();}
+function spaceUI(){SPUI.fade.style.opacity=SPACE.on?SPACE.fade.toFixed(3):0;if(SPUI.fade.style.background!==SPACE.fadeCol)SPUI.fade.style.background=SPACE.fadeCol;}
+// engine sounds: quiet in space, a rumble at lift-off
+function spaceAudio(){if(!au||!SPACE.on)return;const t=AC.currentTime,lift=SPACE.phase==='launch'&&SPACE.t>2.4||SPACE.phase==='moonLaunch'&&SPACE.t>1;
+ au.eg.gain.setTargetAtTime(SPACE.phase==='space'?.012+clamp(SPACE.v/9500,0,1)*.02:0,t,.1);
+ au.wind.gain.setTargetAtTime(paused?0:lift?.55:0,t,.15);
+ for(const k of['screech','grind','scrape'])if(au[k]?.gain)au[k].gain.setTargetAtTime(0,t,.05);}
+// input while in space: keys, mouse look and touch look
+addEventListener('keydown',e=>{
+ if(state!=='space')return;if(e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
+ if(['Escape','KeyP','KeyM','KeyF','KeyH','Comma','Period','BracketLeft','BracketRight'].includes(e.code))return;
+ if(KM[e.code]){keys[KM[e.code]]=true;e.preventDefault();}
+ if(!e.repeat&&!paused){if(e.code==='KeyG'||e.code==='Enter')spaceAction();else if(e.code==='Space')spaceJump();}
+ e.stopImmediatePropagation();
+},true);
+{const cv=renderer.domElement;
+ listen(cv,'pointerdown',e=>{if(state!=='space'||paused)return;
+  if(e.pointerType==='mouse'&&SPACE.phase==='moon'&&!isTouch&&document.pointerLockElement!==cv){try{cv.requestPointerLock();}catch(_){}return;}
+  if(SPACE.look.id!==null)return;SPACE.look.id=e.pointerId;SPACE.look.x=e.clientX;SPACE.look.y=e.clientY;try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+ listen(cv,'pointermove',e=>{if(state!=='space')return;const L=SPACE.look;
+  if(document.pointerLockElement===cv&&e.pointerType==='mouse'){L.yaw-=e.movementX*.0026;L.pitch=clamp(L.pitch-e.movementY*.0022,-1.2,.5);return;}
+  if(L.id!==e.pointerId)return;const dx=e.clientX-L.x,dy=e.clientY-L.y;L.x=e.clientX;L.y=e.clientY;L.yaw-=dx*.006;L.pitch=clamp(L.pitch-dy*.005,-1.2,.6);});
+ const up=e=>{if(SPACE.look.id===e.pointerId)SPACE.look.id=null;};listen(cv,'pointerup',up);listen(cv,'pointercancel',up);}
+
 /* Player tags: every online player's name and distance, drawn over the world so you can always see
    where everyone is, through buildings and at any range. Players off screen get a tag on the edge with an arrow. */
 const PTAG={el:null,tags:new Map(),cam:new THREE.PerspectiveCamera(),q:new THREE.Quaternion(),v:new THREE.Vector3()};
@@ -13257,6 +13757,7 @@ function frame(now){
  requestAnimationFrame(frame);lastFrameAt=performance.now();
  autoScale(now-lastT);
  const dt=clamp((now-lastT)/1000,.0001,.05)*(MOD.slowmo?0.4:1);lastT=now;
+ if(SPACE.on&&SPACE.phase!=='launch'){try{spaceFrame(dt);}catch(e){gameErr('space',e);}try{netStep(paused?0:dt);}catch(e){gameErr('online',e);}try{audio();spaceAudio();}catch(e){gameErr('audio',e);}spaceUI();return;}
  // every stage is fenced off, so one bug can never stop the others (above all the online sync)
  mouseFocus(false);
  try{skyline.frame();}catch(e){gameErr("skyline",e);}
@@ -13277,12 +13778,15 @@ function frame(now){
  try{ridesFrame(paused?0:dt);}catch(e){gameErr("cars",e);}
  try{companions.frame(paused?0:dt);}catch(e){gameErr("pets",e);}
  try{featFrame(paused?0:dt,T);}catch(e){gameErr('police/guns/map',e);}
+ try{spaceWorld(paused?0:dt);}catch(e){gameErr('space',e);}
  try{updateCamera(dt,T);}catch(e){gameErr('camera',e);}
  try{nature.afterCamera();}catch(e){gameErr('rain',e);}
+ try{spaceWorldCam(dt);}catch(e){gameErr('space',e);}
  try{gunVisFrame(paused?0:dt);}catch(e){gameErr('guns',e);}
  try{if(state!=='menu')hud();}catch(e){gameErr('hud',e);}
  try{ptagFrame();}catch(e){gameErr('tags',e);}
- try{audio();}catch(e){gameErr('audio',e);}
+ try{audio();spaceAudio();}catch(e){gameErr('audio',e);}
+ spaceUI();
  {const c=camera.position,q=camera.quaternion;if(!isFinite(c.x+c.y+c.z+q.x+q.y+q.z+q.w)){c.set(B&&isFinite(B.x)?B.x:0,4,-(B&&isFinite(B.s)?B.s:0)+10);q.set(0,0,0,1);camera.up.set(0,1,0);camS.ok=false;}}
  try{if(inRiderView())riderPreview();else if(evDisplay())renderEV();else renderWarped(scene,camera);}catch(e){if(!frame.err){frame.err=1;console.error(e);}renderer.render(scene,camera);}
 }
