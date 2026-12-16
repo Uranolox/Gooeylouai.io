@@ -39,6 +39,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
+#ptags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#ptags .ptag{position:absolute;left:0;top:0;display:flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(14,16,20,.74);color:#fff;font:600 14px Barlow,Arial,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.25);will-change:transform}
+#ptags .ptag i{width:10px;height:10px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+#ptags .ptag em{font-style:normal;font-weight:500;opacity:.72}
+#ptags .ptag b{display:none;position:absolute;left:50%;top:50%;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:11px solid #fff;margin:-5px 0 0 -7px}
+#ptags .ptag.off{padding:3px 9px 3px 6px;font-size:12px}
+#ptags .ptag.off b{display:block}
+.touch #ptags .ptag{font-size:12px}
+
 #score{position:absolute;left:16px;top:16px;padding:12px 16px;min-width:190px}
 #score b{display:block;font-size:40px;line-height:1;font-weight:700}
 #score .row{display:flex;justify-content:space-between;gap:14px;font-size:14px;opacity:.85}
@@ -13196,6 +13205,54 @@ let lastFrameAt=0;
 // a tab in the background gets no animation frames: keep its online presence alive anyway so friends don't lose you
 const networkTimer=setInterval(()=>{if(performance.now()-lastFrameAt>400){try{netStep(0.25);}catch(e){gameErr('online',e);}}},250);
 cleanup(()=>{clearInterval(networkTimer);if(AC){radioSet(-1);AC.close().catch(()=>{});}});
+/* Player tags: every online player's name and distance, drawn over the world so you can always see
+   where everyone is, through buildings and at any range. Players off screen get a tag on the edge with an arrow. */
+const PTAG={el:null,tags:new Map(),cam:new THREE.PerspectiveCamera(),q:new THREE.Quaternion(),v:new THREE.Vector3()};
+function ptagFrame(){
+ if(!PTAG.el){PTAG.el=document.createElement('div');PTAG.el.id='ptags';const h=$('hud');h.parentNode.insertBefore(PTAG.el,h);}
+ const seen=new Set(),live=online&&netConn&&state!=='menu';
+ PTAG.el.hidden=!live;
+ if(live){
+  const c=PTAG.cam,W=innerWidth,H=innerHeight,m=isTouch?26:34;
+  c.copy(camera);const s0=-camera.position.z;warpV(c.position);c.quaternion.premultiply(PTAG.q.setFromAxisAngle(UP,-wThJ(s0)));c.updateMatrixWorld();
+  const mx=WALK?WALK.x:B.x,ms=WALK?WALK.s:B.s;
+  for(const p of peersNow){
+   const pr=p.presence;if(!pr||p.peer===myPeer||pr.mp!==MAP)continue;
+   let o=null;
+   if(pr.md==='walk')o=WALKERS.get(p.peer);
+   else if(pr.md==='ride'){const r=RMT.get(p.peer);if(r&&!r.first)o=r;}
+   if(!o||!o.tag)continue;
+   o.tag.visible=false;
+   o.tag.updateWorldMatrix(true,false);const v=PTAG.v.setFromMatrixPosition(o.tag.matrixWorld);
+   const d=Math.hypot((o.x??v.x)-mx,(o.s??-v.z)-ms);
+   warpV(v);v.applyMatrix4(c.matrixWorldInverse);
+   const behind=v.z>-0.1,cx=v.x,cy=v.y;
+   let on=false,x=0,y=0;
+   if(!behind){v.applyMatrix4(c.projectionMatrix);x=(v.x+1)/2*W;y=(1-v.y)/2*H;on=x>m&&x<W-m&&y>m&&y<H-m;}
+   let t=PTAG.tags.get(p.peer);
+   if(!t){const e=document.createElement('div');e.className='ptag';e.innerHTML='<b></b><i></i><span></span><em></em>';PTAG.el.appendChild(e);t={e,b:e.firstChild,i:e.children[1],n:e.children[2],d:e.children[3],txt:'',dt:'',col:'',on:null};PTAG.tags.set(p.peer,t);}
+   seen.add(p.peer);
+   const name=nameOf(p),col=/^#[0-9a-f]{6}$/i.test(pr.c)?pr.c:'#d7262e',dist=d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';
+   if(t.txt!==name){t.txt=name;t.n.textContent=name;}
+   if(t.dt!==dist){t.dt=dist;t.d.textContent=dist;}
+   if(t.col!==col){t.col=col;t.i.style.background=col;}
+   if(t.on!==on){t.on=on;t.e.classList.toggle('off',!on);}
+   t.e.style.zIndex=on?String(100000-Math.round(d)):'200000';
+   if(on){t.e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;t.e.style.opacity=d<400?1:.82;}
+   else{
+    // off screen: pin to the edge in the player's direction
+    let dx=cx,dy=cy;if(behind&&Math.abs(dx)<1e-3)dx=1e-3;
+    if(behind&&Math.hypot(dx,dy)<1e-3)dy=-1;
+    const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+    const bw=t.e.offsetWidth/2,bh=t.e.offsetHeight/2,hw=W/2-m-bw,hh=H/2-m-bh,k=Math.min(hw/Math.max(Math.abs(dx),1e-4),hh/Math.max(Math.abs(dy),1e-4));
+    const ex=W/2+dx*k,ey=H/2-dy*k,ang=Math.atan2(dx,dy);
+    t.e.style.transform=`translate(${ex.toFixed(1)}px,${ey.toFixed(1)}px) translate(-50%,-50%)`;t.e.style.opacity=.92;
+    t.b.style.transform=`rotate(${ang.toFixed(3)}rad) translateY(${(-(Math.abs(dx)*(bw+4)+Math.abs(dy)*(bh+4))).toFixed(1)}px)`;
+   }
+  }
+ }
+ for(const[k,t]of PTAG.tags)if(!seen.has(k)){t.e.remove();PTAG.tags.delete(k);}
+}
 function frame(now){
  requestAnimationFrame(frame);lastFrameAt=performance.now();
  autoScale(now-lastT);
@@ -13224,6 +13281,7 @@ function frame(now){
  try{nature.afterCamera();}catch(e){gameErr('rain',e);}
  try{gunVisFrame(paused?0:dt);}catch(e){gameErr('guns',e);}
  try{if(state!=='menu')hud();}catch(e){gameErr('hud',e);}
+ try{ptagFrame();}catch(e){gameErr('tags',e);}
  try{audio();}catch(e){gameErr('audio',e);}
  {const c=camera.position,q=camera.quaternion;if(!isFinite(c.x+c.y+c.z+q.x+q.y+q.z+q.w)){c.set(B&&isFinite(B.x)?B.x:0,4,-(B&&isFinite(B.s)?B.s:0)+10);q.set(0,0,0,1);camera.up.set(0,1,0);camS.ok=false;}}
  try{if(inRiderView())riderPreview();else if(evDisplay())renderEV();else renderWarped(scene,camera);}catch(e){if(!frame.err){frame.err=1;console.error(e);}renderer.render(scene,camera);}
