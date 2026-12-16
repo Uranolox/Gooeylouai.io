@@ -39,6 +39,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none}
+#apeBtn{position:absolute;right:var(--safeR,18px);top:46%;pointer-events:auto;border:2px solid #ff4a2e;border-radius:16px;background:rgba(30,12,10,.78);color:#fff;padding:9px 14px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);touch-action:none}
+#apeBtn[hidden]{display:none}
+#apeBtn b{font:800 17px "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:.08em;color:#ffb3a6}
+#apeBtn small{font:600 10px Barlow,Arial,sans-serif;opacity:.8}
+.touch #apeBtn{top:34%;padding:8px 12px}
+#adminBadge{display:inline-flex;align-items:center;gap:6px;margin:4px 0 2px;padding:5px 12px;border-radius:999px;background:linear-gradient(90deg,#ffd447,#ffae1a);color:#2a1a00;font:800 12px "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:.16em;box-shadow:0 0 0 2px rgba(255,212,71,.35),0 4px 16px rgba(255,180,30,.35)}
+#adminBadge[hidden]{display:none}
+#ptags .ptag.admin span::before,#sptags .ptag.admin span::before{content:'ADMIN';margin-right:6px;padding:1px 5px;border-radius:5px;background:#ffc21a;color:#2a1a00;font:800 10px "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:.1em;vertical-align:1px}
 
 /* space trips */
 .inspace #hud>*:not(#touch):not(#pop):not(#tools){display:none!important}
@@ -248,6 +256,7 @@ body.inspace.inspace #hud #touch>*:not(#stick){display:none!important}
 <div id="menu" class="sheet">
   <div class="eyebrow"><i class="stripes"></i>Street series &nbsp; / &nbsp; 01</div>
   <h1>Lane <span>Splitter</span></h1>
+  <div id="adminBadge" hidden>★ ADMINISTRATOR</div>
   <button class="cur" type="button" id="mGar"><small>Garage</small><b id="cbName"></b><span id="cbInfo"></span></button>
   <button class="cur" type="button" id="mMaps"><small>Map</small><b id="cmName"></b></button>
   <div class="btns">
@@ -7861,6 +7870,8 @@ function renderPassUI(){const ui=$('passUI');let key='',txt='',btn='';
  else if(false&&PCAND){const p=peersNow.find(x=>x.peer===PCAND.peer),n=p?nameOf(p):'Rider';key='c'+n+PCAND.r.isCar;txt=(PCAND.r.isCar?'Ride in '+n+"'s car":'Hop on '+n+"'s bike")+(isTouch?'':' (G)');btn=PCAND.r.isCar?'GET IN':'HOP ON';}
  if(key===passKey)return;passKey=key;ui.hidden=!key;if(key){$('passTxt').textContent=txt;$('passBtn').textContent=btn;}}
 $('leaveBoat').addEventListener('click',swimOffBoat);
+addEventListener('keydown',e=>{if(e.code!=='KeyK'||e.repeat||state!=='play'||e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;e.preventDefault();companions.attack();});
+{const b=document.createElement('button');b.id='apeBtn';b.type='button';b.hidden=true;b.innerHTML='<b>SMASH</b><small>'+(isTouch?'Gorilla':'K · Gorilla')+'</small>';$('hud').appendChild(b);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();companions.attack();});}
 $('passBtn').addEventListener('click',()=>{if(passKey==='foot')toggleBikes(true);else actionG();passKey='update';});
 // where each seat is, in the vehicle's own frame
 function seatPos(isCar,type,idx,seatArr){if(!isCar)return[0,seatArr[1]+0.09,seatArr[2]+0.36];
@@ -9958,7 +9969,7 @@ function netStep(dt){if(!room){if(mirror)setMirror(false);return;}const riding=o
   P.wb=riding&&PASS&&wsBroken?1:0;P.wl=riding?WANT.stars:0;P.rev=P.slot===6&&WP.fireT>0?1:0;P.gn=riding&&WP.last!==6&&WP.fireT>0&&WP.last!==null?[Math.round(WP.dir.x*1000),Math.round(WP.dir.y*1000),Math.round(WP.dir.z*1000),WP.last]:null;P.bd=bldRecent();
   sendInteriors(P,riding);
   if(SPACE.on&&riding){P.md='space';P.sx=spacePacket();P.q=null;P.cr=null;P.fx=null;P.cp=null;P.pets=0;P.slot=null;P.aim=null;P.gn=null;if(shareHost())P.tf=packTraffic();}else P.sx=null;
-  P.wy=riding&&WANT.stars?String(WANT.why||'').slice(0,40):null;
+  P.wy=riding&&WANT.stars?String(WANT.why||'').slice(0,40):null;P.ga=riding&&WALK?companions.ga():null;P.adm=ADMIN.on?1:null;
   setP(P);}
  lbT-=dt;if(lbT<=0){lbT=.25;renderLB();}}
 function renderLB(){const lb=$('lb'),on=online&&state!=='menu';if(lb.hidden===on)lb.hidden=!on;if(!on)return;lb.textContent='';
@@ -12679,7 +12690,38 @@ const companions=(()=>{
   return {base,body,head,tail,limbs,pad,tall,phase:0,mode:'',mark:0};
  }
  const goal=new THREE.Vector3(),ground={},local='@me';
- let epoch=0;
+ let epoch=0,attack=null,atkSeq=0;
+ // Send the gorilla after the nearest person on foot. It sprints over, rears up and slams them into the ground.
+ function gorillaAttack(){
+  if(state!=='play'||paused)return;
+  if(!(S.companions&1)){pop('No gorilla with you','Turn the gorilla on under Pets');return;}
+  if(!WALK||WALK.fly||WALK.boat||WALK.swim){pop('Get off first','Your gorilla attacks when you are on foot');return;}
+  if(attack){pop('Your gorilla is busy','');return;}
+  const a=pack.get(local+'/1'),gx=a?a.base.position.x:WALK.x,gz=a?a.base.position.z:-WALK.s,fx=Math.sin(WALK.face??WALK.h),fz=-Math.cos(WALK.face??WALK.h);
+  let best=null,bs=1e9;
+  for(const n of npcList()){const dx=n.x-gx,dz=n.z-gz,d=Math.hypot(dx,dz);if(d>40)continue;const ahead=(dx*fx+dz*fz)/Math.max(d,.1),score=d-ahead*8;if(score<bs){bs=score;best=n;}}
+  if(!best){pop('Nobody to smash',CITY?'Walk up to some people first':'People hang around the city and the airport');return;}
+  attack={ref:best.p||best.n,tg:best,x:best.x,z:best.z,phase:'run',t:0,hit:false,seq:++atkSeq};
+  pop('Get them!','');if(au)burst(.3,90,1.4,.55);
+ }
+ function smashHit(tg,fx,fz){
+  const x=tg.x,z=tg.z,floor=tg.y0||0,heavy=heavyBlood();
+  npcKill(tg,{v:new V3(fx*2.5,-6,fz*2.5),up:.2,spin:1.6,hitY:1.55});
+  bloodSpray(new V3(x,floor+.7,z),new V3(fx*.3,1,fz*.3).normalize(),heavy?30:12,heavy?7:4);
+  bloodSpray(new V3(x,floor+.3,z),new V3(-fx,.35,-fz).normalize(),heavy?16:6,5);
+  for(let i=0;i<(heavy?16:5);i++){const r=.6+Math.random()*3.4,a=Math.random()*Math.PI*2;splat(x+Math.cos(a)*r,floor,z+Math.sin(a)*r,.18+Math.random()*.55,false);}
+  splat(x,floor,z,heavy?1.4:.7,true);
+  const d=Math.hypot(x-(WALK?WALK.x:B.x),z+(WALK?WALK.s:B.s));if(d<45)B.shake=Math.max(B.shake||0,1.7*(1-d/45));
+  if(au){burst(.45,85,.8,.9);burst(.2,420,1.6,.45);}
+  for(let i=0;i<10;i++)smoke.emit(x+rnd(1.6),floor+.15,z+rnd(1.6),rnd(4),.6+Math.random(),rnd(4),1.2,.4,1.6);
+  panicAt(x,z,35);
+ }
+ // the smash itself: rear up with both arms high, then slam down
+ function smashPose(a,t){const {body,limbs,head}=a;
+  const up=t<.5?Math.sin(t/.5*Math.PI/2):t<.62?1-(t-.5)/.12:0,slam=t<.5?0:t<.62?(t-.5)/.12:Math.max(0,1-(t-.62)/.7);
+  body.rotation.x=-.75*up+.45*slam;body.position.y+=.32*up-.08*slam;
+  head.rotation.x=-.4*up+.35*slam;
+  limbs.forEach((l,i)=>{if(i<2){l.rotation.x=-2.7*up+1.1*slam;l.rotation.z=(i%2?1:-1)*(.35*up+.15);}else{l.rotation.x=.35*up-.2*slam;l.rotation.z=(i%2?1:-1)*.12;}});}
  function move(key,mask,actor,dt,time){
   if(!mask||!actor)return;
   const isMe=key===local,walk=actor.walk,car=actor.car,parent=actor.parent;
@@ -12693,6 +12735,7 @@ const companions=(()=>{
    a.mark=epoch;base.visible=true;pad.visible=!walk&&!car;
    const mode=walk?'walk':car?'car':'bike',t=time+id*3.16;
    let pace=0;
+   const atk=id===1&&walk?(isMe?attack:actor.ga):null;
    if(walk){
     const h=walk.face??walk.h??-(walk.g?.rotation.y||0),sn=Math.sin(h),cs=Math.cos(h);
     const ahead=tall?.19:.47,spread=tall?1.42:1.16;
@@ -12703,12 +12746,19 @@ const companions=(()=>{
      goal.x=ground.x;goal.z=-ground.s;
      if(openWater(goal.x,-goal.z)){goal.x=walk.x-sn*.65;goal.z=-walk.s+cs*.65;}
     }
-    if(a.mode!==mode||goal.distanceToSquared(base.position)>225){base.position.copy(goal);a.yaw=h;}
+    if(atk){// stop just short of the victim, facing them
+     const vx=atk.x-base.position.x,vz=atk.z-base.position.z,vd=Math.hypot(vx,vz)||1;
+     goal.set(atk.x-vx/vd*1.25,goal.y,atk.z-vz/vd*1.25);
+    }
+    if(a.mode!==mode||goal.distanceToSquared(base.position)>(atk?3600:225)){base.position.copy(goal);a.yaw=h;}
     const dx=goal.x-base.position.x,dz=goal.z-base.position.z,d=Math.hypot(dx,dz);
-    pace=Math.min(9,4.4*d);
+    pace=Math.min(atk?11:9,(atk?6:4.4)*d);if(atk&&d>.6)pace=Math.max(pace,7.5);
     if(d>.038)base.position.lerp(goal,Math.min(1,pace*dt/d));
     base.position.y=goal.y;
-    a.yaw=wrapPI(a.yaw+wrapPI((d>.2?Math.atan2(dx,-dz):h-side*.25)-a.yaw)*(1-Math.exp(-dt*6)));
+    const face=atk&&d<1.5?Math.atan2(atk.x-base.position.x,-(atk.z-base.position.z)):d>.2?Math.atan2(dx,-dz):h-side*.25;
+    a.yaw=wrapPI(a.yaw+wrapPI(face-a.yaw)*(1-Math.exp(-dt*(atk?12:6))));
+    if(isMe&&atk&&atk.phase==='run'&&d<.45){atk.phase='smash';atk.t=0;}
+    if(!isMe&&atk){if(atk.ph===1&&a.rs===undefined)a.rs=time;else if(atk.ph!==1)a.rs=undefined;}else if(!isMe)a.rs=undefined;
     base.rotation.set(0,-a.yaw,0);base.scale.setScalar(1);body.position.set(0,0,0);
    }else{
     const seat=car?seatPos(true,actor.type,0):actor.seat;
@@ -12740,10 +12790,23 @@ const companions=(()=>{
     l.rotation.x=walk?Math.sin(a.phase+((i===0||i===3)?0:Math.PI))*.48*stride:car?(f&&!tall?.47:-.92):f?(tall?.68:1.02):-.7;
     l.rotation.z=walk?sg*.04:car?-sg*.13:sg*(f?.24:.58);
    });
+   if(atk){const st=isMe?(atk.phase==='smash'?atk.t:-1):(a.rs!==undefined?time-a.rs:-1);if(st>=0&&st<1.4)smashPose(a,st);}
   }
  }
  function frame(dt){
   epoch++;
+  // keep the gorilla's victim up to date, land the blow, then come back
+  if(attack){
+   if(state!=='play'||!WALK||!(S.companions&1)||WALK.fly||WALK.boat||WALK.swim)attack=null;
+   else{attack.t+=dt;
+    if(attack.phase==='run'){let cur=null;for(const n of npcList())if((n.p||n.n)===attack.ref){cur=n;break;}
+     if(!cur){attack=null;pop('They got away','');}else{attack.tg=cur;attack.x=cur.x;attack.z=cur.z;if(attack.t>9){attack=null;pop('Too slow','');}}}
+    else if(attack.phase==='smash'){
+     if(!attack.hit&&attack.t>=.56){attack.hit=true;const g=pack.get(local+'/1'),gx=g?g.base.position.x:attack.x,gz=g?g.base.position.z:attack.z,L=Math.hypot(attack.x-gx,attack.z-gz)||1;
+      const alive=!(attack.ref&&attack.ref.dead);if(alive)smashHit(attack.tg,(attack.x-gx)/L,(attack.z-gz)/L);}
+     if(attack.t>=1.4)attack=null;}}
+  }
+  const ab=$('apeBtn');if(ab){const show=state==='play'&&!paused&&!!(S.companions&1)&&!!WALK&&!WALK.fly&&!WALK.boat&&!WALK.swim;if(ab.hidden===show)ab.hidden=!show;}
   if(state==='play'&&!PASS&&!JET){
    const mask=S.companions&3;
    if(mask){
@@ -12758,7 +12821,8 @@ const companions=(()=>{
     const v=p.presence,mask=v.pets&3;
     if(!mask||v.mp!==MAP||p.peer===myPeer||room<=0)continue;
     const w=v.md==='walk'&&WALKERS.get(p.peer),r=v.md==='ride'&&RMT.get(p.peer);
-    if(w&&Math.hypot(w.x-B.x,w.s-B.s)<85)move(p.peer,mask,{walk:w},dt,T);
+    const ga=Array.isArray(v.ga)?{x:numv(v.ga[0],-1e6,1e6)/10,z:numv(v.ga[1],-1e9,1e9)/10,ph:v.ga[2]===1?1:0}:null;
+    if(w&&Math.hypot(w.x-B.x,w.s-B.s)<85)move(p.peer,mask,{walk:w,ga},dt,T);
     else if(r&&!r.isJet&&!r.crashed&&r.yaw.visible&&Math.hypot(r.x-B.x,r.s-B.s)<105)move(p.peer,mask,{car:r.isCar,type:r.ctype,parent:r.isCar?r.pivot:r.sprung,seat:r.seat},dt,T);
     else continue;
     room--;
@@ -12766,7 +12830,7 @@ const companions=(()=>{
   }
   for(const [key,a] of pack)if(a.mark!==epoch){scene.remove(a.base);pack.delete(key);}
  }
- return {frame};
+ return {frame,attack:gorillaAttack,ga:()=>attack?[Math.round(attack.x*10),Math.round(attack.z*10),attack.phase==='smash'?1:0,attack.seq]:null};
 })();
 // Reversible free-roam skyline event. Blocks also read this flag when streamed
 // in later. Avoid recording thousands of individual damage events in the room.
@@ -12926,7 +12990,7 @@ function extraControls(el){
  const refresh=()=>{
   const mask=S.companions&3;
   for(let n=0;n<2;n++)nodes[n].setAttribute('aria-pressed',String(!!(mask&(n+1))));
-  $('petStatus').textContent=(mask===3?2:mask?1:0)+' / 2  ·  Follow & ride';
+  $('petStatus').textContent=(mask===3?2:mask?1:0)+' / 2  ·  Follow & ride'+(mask&1?' · K or SMASH: gorilla attacks':'');
   const lock=skyline.remote();
   nodes[3].disabled=!CITY||lock||!!skyline.pack()||rush;
   nodes[4].disabled=lock;
@@ -13781,7 +13845,7 @@ function spTags(cam,list){
   seen.add(p.peer);
   const d=pos.distanceTo(me),name=nameOf(p),col=/^#[0-9a-f]{6}$/i.test(p.presence.c)?p.presence.c:'#d7262e';
   const dist=spd<0?(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'):Math.round(d*4.9).toLocaleString()+' km';
-  if(t.txt!==name){t.txt=name;t.n.textContent=name;t.i.style.background=col;}if(t.dt!==dist){t.dt=dist;t.d.textContent=dist;}
+  if(t.txt!==name){t.txt=name;t.n.textContent=name;t.i.style.background=col;}if(t.dt!==dist){t.dt=dist;t.d.textContent=dist;}if(t.adm!==!!p.presence.adm){t.adm=!!p.presence.adm;t.e.classList.toggle('admin',t.adm);}
   const v=_spV.copy(pos).applyMatrix4(cam.matrixWorldInverse),behind=v.z>-.1,cx=v.x,cy=v.y;let on=false,x=0,y=0;
   if(!behind){v.applyMatrix4(cam.projectionMatrix);x=(v.x+1)/2*W;y=(1-v.y)/2*H;on=x>m&&x<W-m&&y>m&&y<H-m;}
   if(t.on!==on){t.on=on;t.e.classList.toggle('off',!on);}
@@ -13833,6 +13897,19 @@ function spaceSky(){
  if(state!=='menu'){if(NIGHT<1||k>0){moon.visible=true;moon.material.opacity=NIGHT>=1?.9:.5+.4*k;}const ms=230*(1+k*2.2);moon.scale.set(ms,ms,1);}
 }
 
+/* Administrator badge: type the code while the main menu is open, or into the name box.
+   The code is checked against a hash, but this is a badge, not security: anyone can read a web page's code. */
+const ADMIN={on:!!store.get('admin',false),buf:''};
+const admHash=s=>{let h=0;for(const ch of String(s)+'|ls-admin')h=(h*31+ch.charCodeAt(0))|0;return h;};
+function adminShow(){const b=$('adminBadge');if(b)b.hidden=!ADMIN.on;}
+function adminToggle(){ADMIN.on=!ADMIN.on;store.set('admin',ADMIN.on);adminShow();sendT=0;
+ pop(ADMIN.on?'Administrator':'Administrator off',ADMIN.on?'Welcome back, admin · everyone sees your ADMIN tag':'');if(au&&ADMIN.on){burst(.2,900,1.2,.35);}}
+adminShow();
+addEventListener('keydown',e=>{if(state!=='menu'||e.target&&(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'))return;
+ const m=/^(?:Digit|Numpad)(\d)$/.exec(e.code);if(!m){return;}ADMIN.buf=(ADMIN.buf+m[1]).slice(-6);if(admHash(ADMIN.buf)===1547138302){ADMIN.buf='';adminToggle();}});
+$('nick').addEventListener('focus',()=>{ADMIN.lastName=$('nick').value;});
+$('nick').addEventListener('input',()=>{const v=$('nick').value.trim();if(v.length===6&&admHash(v)===1547138302){$('nick').value=ADMIN.lastName||'';myName=cleanName($('nick').value);store.set('name',myName);adminToggle();}});
+
 /* Player tags: every online player's name and distance, drawn over the world so you can always see
    where everyone is, through buildings and at any range. Players off screen get a tag on the edge with an arrow. */
 const PTAG={el:null,tags:new Map(),cam:new THREE.PerspectiveCamera(),q:new THREE.Quaternion(),v:new THREE.Vector3()};
@@ -13863,6 +13940,7 @@ function ptagFrame(){
    const name=nameOf(p),col=/^#[0-9a-f]{6}$/i.test(pr.c)?pr.c:'#d7262e',dist=d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';
    const wl=pr.wl|0,label=wl>0?name+'  '+'★'.repeat(Math.min(5,wl)):name;
    if(t.txt!==label){t.txt=label;t.n.textContent=label;t.e.classList.toggle('wanted',wl>0);}
+   if(t.adm!==!!pr.adm){t.adm=!!pr.adm;t.e.classList.toggle('admin',t.adm);}
    if(t.dt!==dist){t.dt=dist;t.d.textContent=dist;}
    if(t.col!==col){t.col=col;t.i.style.background=col;}
    if(t.on!==on){t.on=on;t.e.classList.toggle('off',!on);}
