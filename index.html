@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
 <title>Gooeylouai.io · Lane Splitter and more free browser games</title>
 <meta name="description" content="Lane Splitter: an open-world driving game in your browser. Supercars, bikes, fighter jets, police chases and a rocket to the Moon. Free, no downloads, play with friends online.">
 <meta name="theme-color" content="#000000">
@@ -147,6 +148,20 @@ section{position:relative}
 .end h2 span{color:var(--lime)}
 .end p{margin:14px auto 26px;color:#e5e5e5;max-width:44ch;padding:0 20px}
 
+/* ---------- contact ---------- */
+.contact{padding:clamp(60px,9vw,120px) var(--pad) clamp(30px,5vw,60px);max-width:1500px}
+.contact h2{margin:0;font-size:clamp(44px,6.5vw,96px)}
+.contact h2 span{color:var(--lime)}
+.contact>p{margin:12px 0 0;color:var(--soft);max-width:52ch}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:clamp(28px,4vw,48px)}
+.card{display:flex;flex-direction:column;gap:6px;padding:22px 22px 24px;border:1px solid var(--line);border-radius:8px;background:linear-gradient(160deg,#141414,#070707);transition:border-color .2s,transform .2s}
+.card .k{font-family:Anton,Impact,sans-serif;font-size:14px;letter-spacing:.1em;color:var(--lime);text-transform:uppercase}
+.card b{font-size:clamp(20px,2vw,26px);font-weight:800;letter-spacing:-.01em;word-break:break-word}
+.card small{color:var(--soft);font-size:13px}
+a.card:hover{border-color:rgba(255,255,255,.45);transform:translateY(-2px)}
+.card.phone b{user-select:all;-webkit-user-select:all}
+@media(max-width:820px){.cards{grid-template-columns:1fr}}
+
 footer{padding:40px var(--pad) 50px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);margin-top:30px}
 .ft{display:flex;flex-wrap:wrap;gap:18px 40px;align-items:flex-start;justify-content:space-between;max-width:1500px}
 .ft img{height:22px;width:auto;opacity:.9;margin-bottom:10px}
@@ -183,6 +198,7 @@ footer{padding:40px var(--pad) 50px;color:var(--dim);font-size:13px;border-top:1
   <a href="#lane-splitter">Lane Splitter</a>
   <a href="#screens">Screens</a>
   <a class="keep" href="#games">Games</a>
+  <a href="#contact">Contact</a>
  </nav>
  <span class="sp"></span>
  <button class="play" type="button" data-play="ls"><svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><path d="M0 0v14l12-7z" fill="currentColor"/></svg>Play free</button>
@@ -263,13 +279,23 @@ footer{padding:40px var(--pad) 50px;color:var(--dim);font-size:13px;border-top:1
   <button class="btn w" type="button" data-play="ls"><svg width="22" height="24" viewBox="0 0 12 14" aria-hidden="true"><path d="M0 0v14l12-7z" fill="currentColor"/></svg>Play Lane Splitter</button>
  </div>
 </section>
+
+<section class="contact" id="contact" aria-labelledby="ch">
+ <h2 class="disp rv" id="ch">Get in <span>touch.</span></h2>
+ <p class="rv">Questions, ideas for the games, or just want to say hi? Hit me up.</p>
+ <div class="cards rv">
+  <a class="card" href="https://www.snapchat.com/add/louaithereal" target="_blank" rel="noopener"><span class="k">Snapchat</span><b>louaithereal</b><small>Add me on Snapchat →</small></a>
+  <a class="card" href="https://www.tiktok.com/@uranolox" target="_blank" rel="noopener"><span class="k">TikTok</span><b>@uranolox</b><small>Follow me on TikTok →</small></a>
+  <div class="card phone"><span class="k">Phone</span><b>785 393 0775</b><small>Call or text</small></div>
+ </div>
+</section>
 </main>
 
 <footer>
  <div class="ft">
   <div><img src="logo.png" alt="Gooeylouai.io" width="1024" height="234"><small>© 2026 Gooeylouai. All games are free and run in your browser.</small></div>
-  <nav aria-label="Footer"><a href="#lane-splitter">Lane Splitter</a><a href="#games">Games</a><a href="games/lane-splitter.html">Open Lane Splitter</a></nav>
-  <small>Lamborghini Revuelto 3D model by <a href="https://sketchfab.com/Navarion" target="_blank" rel="noopener">Navarion</a>, licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Lamborghini is a trademark of its owner; this fan game is not affiliated with or endorsed by Lamborghini.</small>
+  <nav aria-label="Footer"><a href="#lane-splitter">Lane Splitter</a><a href="#games">Games</a><a href="#contact">Contact</a><a href="games/lane-splitter.html">Open Lane Splitter</a></nav>
+  <small>Lamborghini Revuelto 3D model by <a href="https://sketchfab.com/Navarion" target="_blank" rel="noopener">Navarion</a>, licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a>. Mercedes-Maybach GLS 600 3D model by <a href="https://sketchfab.com/BlackSnow02" target="_blank" rel="noopener">Black Snow</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Lamborghini, Mercedes-Benz and Maybach are trademarks of their owners; this fan game is not affiliated with or endorsed by them.</small>
  </div>
 </footer>
 
@@ -290,7 +316,7 @@ const $=id=>document.getElementById(id);
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
 if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});
 // bump V after updating a game, so browsers fetch the new copy instead of an old saved one
-const V='20261216i';
+const V='20261216k';
 const GAMES={ls:{t:'Lane Splitter',src:'games/lane-splitter.html?v='+V},bb:{t:'Buzzer Beater',src:'games/buzzer-beater.html?v='+V},tb:{t:'Top Bins',src:'games/top-bins.html?v='+V}};
 document.querySelectorAll('a[href^="games/"]').forEach(a=>{a.href=a.getAttribute('href')+'?v='+V;});
 const player=$('player'),stage=$('stage');let lastFocus=null;
