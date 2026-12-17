@@ -1130,13 +1130,24 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    It counts players and lists public rooms. If that browser closes, the others race to take over. */
 const LID=PRE+'lobby-v2',LOB={peer:null,hub:false,conns:new Map(),conn:null,n:0,rooms:[],subs:new Set(),info:{},pub:true,timer:0,tick:0};
 function lobNotify(){for(const h of LOB.subs)try{h(LOB);}catch(e){}}
-function lobMine(){return{name:String(LOB.info.name||'').slice(0,16),map:String(LOB.info.map||'').slice(0,12),room:st.up&&st.hub&&LOB.pub&&st.code?{code:st.code,n:1+st.others.size}:null};}
+// a random id kept in this browser (no IP address or personal data): lets the admin tell their own devices and tabs from other people
+const LDEV=(()=>{try{let d=localStorage.getItem('ls-dev');if(!d||!/^[a-z0-9]{8}$/.test(d)){d=Math.random().toString(36).slice(2,10).padEnd(8,'0');localStorage.setItem('ls-dev',d);}return d;}catch(e){return Math.random().toString(36).slice(2,10).padEnd(8,'0');}})();
+const LSINCE=Date.now(),LUA=(()=>{const u=navigator.userAgent||'',ipad=/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);
+ const kind=ipad||/Tablet|SM-T|Tab\b/.test(u)?'Tablet':/Mobi|iPhone|Android/.test(u)?'Phone':'Computer';
+ const br=/Edg\//.test(u)?'Edge':/OPR\/|Opera/.test(u)?'Opera':/SamsungBrowser/.test(u)?'Samsung Internet':/CriOS|Chrome\//.test(u)?'Chrome':/FxiOS|Firefox\//.test(u)?'Firefox':/Safari\//.test(u)?'Safari':'Browser';
+ const os=ipad?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/CrOS/.test(u)?'Chromebook':/Windows/.test(u)?'Windows':/Mac OS X|Macintosh/.test(u)?'Mac':/Linux/.test(u)?'Linux':'';
+ return{kind,br,os};})();
+function lobMine(){return{name:String(LOB.info.name||'').slice(0,16),map:String(LOB.info.map||'').slice(0,12),room:st.up&&st.hub&&LOB.pub&&st.code?{code:st.code,n:1+st.others.size}:null,
+ dev:LDEV,kind:LUA.kind,br:LUA.br,os:LUA.os,adm:!!LOB.info.adm,play:!!LOB.info.play,age:Math.round((Date.now()-LSINCE)/1000)};}
+function lobWho(){const out=[],add=(i,pid)=>{if(!i||out.length>=60)return;const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  out.push({pid:str(pid,40),dev:/^[a-z0-9]{8}$/.test(i.dev)?i.dev:'',name:str(i.name,16),map:str(i.map,12),kind:str(i.kind,10),br:str(i.br,18),os:str(i.os,12),adm:!!i.adm,play:!!i.play,age:Math.max(0,Math.min(864000,i.age|0)),room:i.room&&typeof i.room.code==='string'?i.room.code.slice(0,8):''});};
+ add(lobMine(),LOB.peer&&LOB.peer.id);for(const [id,v] of LOB.conns)if(v.c.open)add(v.info,id);return out;}
 function lobSummary(){const rooms=[],add=i=>{if(i&&i.room&&typeof i.room.code==='string'&&/^[A-Z0-9]{3,8}$/.test(i.room.code))rooms.push({code:i.room.code,n:Math.max(1,Math.min(32,i.room.n|0)),name:String(i.name||'').slice(0,16),map:String(i.map||'').slice(0,12)});};
  add(lobMine());let n=1;for(const v of LOB.conns.values())if(v.c.open){n++;add(v.info);}rooms.sort((a,b)=>b.n-a.n);return{t:'lobby',n,rooms:rooms.slice(0,30)};}
 function lobStop(){clearTimeout(LOB.timer);clearInterval(LOB.tick);try{LOB.peer&&LOB.peer.destroy();}catch(e){}LOB.peer=null;LOB.hub=false;LOB.conns.clear();LOB.conn=null;}
 function lobRetry(ms){clearTimeout(LOB.timer);LOB.timer=setTimeout(lobStart,ms+Math.random()*2500);}
 function lobStart(){if(!window.Peer)return;lobStop();let p;try{p=new Peer(LID,OPTS);}catch(e){return;}LOB.peer=p;
- p.on('open',()=>{LOB.hub=true;const beat=()=>{const sm=lobSummary();LOB.n=sm.n;LOB.rooms=sm.rooms;for(const v of LOB.conns.values())if(v.c.open)try{v.c.send(sm);}catch(e){}lobNotify();};beat();LOB.tick=setInterval(beat,3000);});
+ p.on('open',()=>{LOB.hub=true;const beat=()=>{const sm=lobSummary(),who=lobWho(),sa={...sm,who};LOB.n=sm.n;LOB.rooms=sm.rooms;LOB.who=who;for(const v of LOB.conns.values())if(v.c.open)try{v.c.send(v.info&&v.info.adm?sa:sm);}catch(e){}lobNotify();};beat();LOB.tick=setInterval(beat,3000);});
  p.on('connection',c=>{LOB.conns.set(c.peer,{c,info:{}});
   c.on('open',()=>{try{c.send(lobSummary());}catch(e){}});
   c.on('data',m=>{if(m&&typeof m==='object'&&m.t==='me'){const v=LOB.conns.get(c.peer);if(v)v.info=m;}});
@@ -1148,11 +1159,11 @@ function lobClient(){let p;try{p=new Peer(undefined,OPTS);}catch(e){return;}LOB.
   const send=()=>{if(c.open)try{c.send({t:'me',...lobMine()});}catch(e){}};
   const wait=setTimeout(()=>{if(LOB.conn===c&&!c.open){lobStop();lobRetry(4000);}},8000);// nobody answered: try again (maybe take over)
   c.on('open',()=>{clearTimeout(wait);send();clearInterval(LOB.tick);LOB.tick=setInterval(send,4000);});
-  c.on('data',m=>{if(m&&m.t==='lobby'){LOB.n=Math.max(1,m.n|0);LOB.rooms=Array.isArray(m.rooms)?m.rooms.slice(0,30):[];lobNotify();}});
+  c.on('data',m=>{if(m&&m.t==='lobby'){LOB.n=Math.max(1,m.n|0);LOB.rooms=Array.isArray(m.rooms)?m.rooms.slice(0,30):[];LOB.who=Array.isArray(m.who)?m.who.slice(0,60):LOB.info.adm?LOB.who:null;lobNotify();}});
   const lost=()=>{if(LOB.conn!==c)return;lobStop();LOB.n=0;lobNotify();lobRetry(800);};// the lobby left: try to take over
   c.on('close',lost);c.on('error',lost);});
  p.on('error',e=>{if(LOB.peer!==p)return;if(e&&e.type==='peer-unavailable'){lobStop();lobRetry(3000);}else if(e&&['network','server-error','socket-error'].includes(e.type)){lobStop();lobRetry(15000);}});}
-window.LSLobby={get n(){return LOB.n;},get rooms(){return LOB.rooms;},get live(){return !!(LOB.hub||(LOB.conn&&LOB.conn.open));},get code(){return st.up?st.code:'';},get pub(){return LOB.pub;},
+window.LSLobby={get who(){return LOB.who||null;},get me(){return{dev:LDEV,pid:LOB.peer&&LOB.peer.id};},get n(){return LOB.n;},get rooms(){return LOB.rooms;},get live(){return !!(LOB.hub||(LOB.conn&&LOB.conn.open));},get code(){return st.up?st.code:'';},get pub(){return LOB.pub;},
  on:h=>{LOB.subs.add(h);setTimeout(()=>h(LOB),0);return()=>LOB.subs.delete(h);},set:info=>{LOB.info={...LOB.info,...info};},setPublic:v=>{LOB.pub=!!v;},join:code=>join(code)};
 setTimeout(lobStart,700);
 addEventListener('pagehide',()=>{try{st.peer&&st.peer.destroy();}catch(e){}try{LOB.peer&&LOB.peer.destroy();}catch(e){}});
@@ -14981,8 +14992,32 @@ const MBG={el:null,news:null};
    const j=document.createElement('button');j.type='button';j.className='go';j.textContent='Join';j.onclick=()=>{const inp=$('rCode');if(inp)inp.value=r.code;L.join(r.code);};
    row.append(a,j);list.appendChild(row);}};
  cleanup(L.on(render));
- const tell=()=>{try{L.set({name:myName,map:MAP});}catch(e){}setTimeout(tell,3000);};tell();
+ const tell=()=>{try{L.set({name:myName,map:MAP,adm:isAdmin(),play:state!=='menu'});}catch(e){}setTimeout(tell,3000);};tell();
+ // admin: tap "N players online" to see every device in the count
+ if(cnt){listen(cnt,'click',()=>{if(isAdmin())whoOpen();});cleanup(L.on(()=>{cnt.classList.toggle('adm',isAdmin());whoRender();}));}
  const pub=$('rPub');if(pub){pub.checked=L.pub;listen(pub,'change',()=>L.setPublic(pub.checked));}}}
+
+let whoEl=null;
+function whoOpen(){if(!whoEl||!whoEl.isConnected){whoEl=document.createElement('div');whoEl.id='whoPanel';whoEl.setAttribute('role','dialog');whoEl.setAttribute('aria-label','Players online');
+  whoEl.innerHTML='<div class="wbox"><div class="whead"><b>Who\u2019s online</b><button type="button" class="wx" aria-label="Close">\u00d7</button></div><p class="wsum"></p><div class="wlist"></div><p class="wnote">Each browser gets a random ID, not an IP address. Every device where you\u2019ve entered the admin code is marked as you.</p></div>';
+  whoEl.querySelector('.wx').onclick=()=>{whoEl.hidden=true;};whoEl.onclick=e=>{if(e.target===whoEl)whoEl.hidden=true;};document.body.appendChild(whoEl);}
+ whoEl.hidden=false;whoEl.querySelector('.wlist').dataset.k='';whoRender();}
+function whoRender(){if(!whoEl||whoEl.hidden||!whoEl.isConnected)return;const L=window.LSLobby;if(!L)return;if(!isAdmin()){whoEl.hidden=true;return;}
+ const list=whoEl.querySelector('.wlist'),sum=whoEl.querySelector('.wsum'),who=L.who,me=L.me;
+ if(!L.live){sum.textContent='Not connected to the lobby right now.';list.textContent='';list.dataset.k='';return;}
+ if(!who){sum.textContent=L.n+(L.n===1?' player':' players')+' online \u00b7 loading the list\u2026';return;}
+ const mins=a=>a<60?'just now':a<3600?Math.round(a/60)+' min':Math.floor(a/3600)+' h '+Math.round(a%3600/60)+' min';
+ const rows=who.map(w=>{const tab=w.pid&&w.pid===me.pid,dev=w.dev&&w.dev===me.dev,mine=tab||dev||w.adm;
+  return{w,mine,tag:tab?'You \u00b7 this tab':dev?'You \u00b7 this device, another tab':w.adm?'You \u00b7 admin device':'Other player'};}).sort((a,b)=>(b.mine-a.mine)||(a.w.age-b.w.age));
+ const others=rows.filter(r=>!r.mine),otherDevs=new Set(others.map(r=>r.w.dev||r.w.pid)).size;
+ sum.textContent=who.length+(who.length===1?' player':' players')+' online \u00b7 '+(who.length-others.length)+' you \u00b7 '+others.length+(others.length===1?' other player':' other players')+(otherDevs&&otherDevs<others.length?' on '+otherDevs+(otherDevs===1?' device':' devices'):'');
+ const key=JSON.stringify(rows.map(r=>[r.w.pid,r.w.name,r.w.map,r.w.play,r.w.room,r.tag,Math.floor(r.w.age/60)]));if(key===list.dataset.k)return;list.dataset.k=key;list.textContent='';
+ for(const r of rows){const w=r.w,row=document.createElement('div');row.className='wrow'+(r.mine?' me':'');
+  const t=document.createElement('span');t.className='wtag';t.textContent=r.tag;
+  const b=document.createElement('b');b.textContent=w.name||'No name';
+  const d=document.createElement('small');d.textContent=w.kind?(w.kind+' \u00b7 '+w.br+(w.os?' on '+w.os:'')):'Older version of the game';
+  const m=document.createElement('small');const mp=(MAPS.find(x=>x.id===w.map)||{}).name||'';m.textContent=(w.play?'Playing'+(mp?' '+mp:''):'In the menu')+(w.room?' \u00b7 room '+w.room:'')+' \u00b7 online '+mins(w.age)+(w.dev?' \u00b7 ID '+w.dev.slice(0,4):'');
+  row.append(t,b,d,m);list.appendChild(row);}}
 
 adminExtras();
 /* Player tags: every online player's name and distance, drawn over the world so you can always see
@@ -15109,6 +15144,22 @@ requestAnimationFrame(frame);
 <style id="lobbyUI">
 body #menu .mOnline{display:flex;align-items:center;gap:9px;margin:-18px 0 22px;font:700 13px Barlow,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.78)}
 body #menu .mOnline[hidden]{display:none}
+body #menu .mOnline.adm{cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.45);text-underline-offset:4px}
+#whoPanel{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:rgba(0,0,0,.6);padding:16px}
+#whoPanel[hidden]{display:none}
+#whoPanel .wbox{width:min(520px,100%);max-height:min(80vh,640px);display:flex;flex-direction:column;background:#111316;color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:16px 16px 12px;font:15px/1.4 Barlow,Arial,sans-serif;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+#whoPanel .whead{display:flex;align-items:center;justify-content:space-between}
+#whoPanel .whead b{font-size:20px}
+#whoPanel .wx{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+#whoPanel .wsum{margin:6px 0 10px;color:#c9d0d8;font-size:14px}
+#whoPanel .wlist{overflow:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+#whoPanel .wrow{display:grid;gap:2px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03)}
+#whoPanel .wrow.me{border-color:rgba(255,194,26,.45);background:rgba(255,194,26,.07)}
+#whoPanel .wtag{justify-self:start;padding:1px 7px;border-radius:5px;background:#46d369;color:#04210d;font:800 11px "Barlow Condensed",Barlow,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#whoPanel .wrow.me .wtag{background:#ffc21a;color:#2a1a00}
+#whoPanel .wrow b{font-size:16px}
+#whoPanel .wrow small{color:#aab3bd;font-size:13px}
+#whoPanel .wnote{margin:10px 0 0;color:#8a939d;font-size:12px}
 body #menu .mOnline i{width:8px;height:8px;border-radius:50%;background:#46d369;box-shadow:0 0 0 3px rgba(70,211,105,.25);animation:onPulse 2s ease-in-out infinite}
 @keyframes onPulse{50%{box-shadow:0 0 0 6px rgba(70,211,105,0)}}
 #online .lpub{display:flex;gap:8px;align-items:center;font-size:14px;margin:10px 0 4px;cursor:pointer}
