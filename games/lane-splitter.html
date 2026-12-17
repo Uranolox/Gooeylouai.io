@@ -3378,6 +3378,35 @@ const qT=new THREE.Quaternion(),qH=new THREE.Quaternion(),qx=new THREE.Quaternio
 const X1=new THREE.Vector3(),Y1=new THREE.Vector3(),Z1=new THREE.Vector3(),T1=new THREE.Vector3(),T2=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
 function basisYX(up,right,out){Y1.copy(up).normalize();X1.copy(right).addScaledVector(Y1,-right.dot(Y1));if(X1.lengthSq()<1e-8)X1.set(1,0,0);X1.normalize();Z1.crossVectors(X1,Y1);m4.makeBasis(X1,Y1,Z1);return out.setFromRotationMatrix(m4);}
 function basisZY(back,upHint,out){Z1.copy(back).normalize();X1.crossVectors(upHint,Z1);if(X1.lengthSq()<1e-8)X1.set(1,0,0);X1.normalize();Y1.crossVectors(Z1,X1);m4.makeBasis(X1,Y1,Z1);return out.setFromRotationMatrix(m4);}
+// the Revuelto's digital cluster: rev arc, big speed, gear, drive mode
+function drawLamboCluster(G){const g=G.gauge.g,W=512,H=170,u=S.units==='kmh'?KMH:MPH,un=S.units==='kmh'?'km/h':'mph';
+ const spd=Math.round(Math.abs(B.v)*u),max=TACH||10000,rf=clamp(B.rpm/max,0,1),red=clamp(REDLINE/max,0,1),cx=256,cy=92,r=70,a0=Math.PI*.75,a1=Math.PI*2.25,ang=f=>a0+(a1-a0)*f;
+ g.fillStyle='#020202';g.fillRect(0,0,W,H);
+ // hexagon frame and side panels
+ g.strokeStyle='#2c2c2c';g.lineWidth=2;g.beginPath();g.moveTo(178,6);g.lineTo(334,6);g.lineTo(366,38);g.lineTo(366,146);g.lineTo(334,166);g.lineTo(178,166);g.lineTo(146,146);g.lineTo(146,38);g.closePath();g.stroke();
+ g.textAlign='center';g.textBaseline='middle';
+ // rev arc
+ g.lineCap='butt';g.lineWidth=11;g.strokeStyle='#161616';g.beginPath();g.arc(cx,cy,r,a0,a1);g.stroke();
+ g.strokeStyle=rf>=red?'#ff2b1c':'#ff7a00';g.beginPath();g.arc(cx,cy,r,a0,Math.max(a0+.001,ang(rf)));g.stroke();
+ g.strokeStyle='#c8140c';g.lineWidth=3;g.beginPath();g.arc(cx,cy,r+9,ang(red),a1);g.stroke();
+ g.fillStyle='#bdbdbd';g.font='600 11px Barlow, Arial';
+ for(let k=0;k<=max+1;k+=1000){const a=ang(k/max),x=cx+Math.cos(a)*(r-18),y=cy+Math.sin(a)*(r-18);g.fillStyle=k>=REDLINE?'#ff3b2b':'#bdbdbd';g.fillText(String(k/1000),x,y);}
+ // speed and gear
+ g.fillStyle='#ffffff';g.font='800 64px Barlow, Arial';g.fillText(String(spd),cx,cy+4);
+ g.fillStyle='#a0a0a0';g.font='700 14px Barlow, Arial';g.fillText(un,cx,cy+40);
+ const gear=state==='crashed'?'!':B.v<.4&&!(keys.thr)?'N':String(B.gear+1);
+ g.fillStyle='#ff7a00';g.font='800 28px Barlow, Arial';g.fillText(gear,cx,cy-42);
+ // left: drive mode and battery; right: revs and top speed
+ g.textAlign='left';g.fillStyle='#ff7a00';g.font='800 15px Barlow, Arial';g.fillText('CORSA',18,40);
+ g.fillStyle='#8c8c8c';g.font='600 11px Barlow, Arial';g.fillText('HYBRID',18,60);
+ g.strokeStyle='#3a3a3a';g.lineWidth=1;g.strokeRect(18,74,100,10);g.fillStyle='#4fd1ff';g.fillRect(19,75,98*clamp(.35+.5*(1-rf),0,1),8);
+ g.fillStyle='#8c8c8c';g.fillText('BATTERY',18,98);
+ g.textAlign='right';g.fillStyle='#ffffff';g.font='700 18px Barlow, Arial';g.fillText(String(Math.round(B.rpm/10)*10),494,40);
+ g.fillStyle='#8c8c8c';g.font='600 11px Barlow, Arial';g.fillText('RPM',494,60);
+ g.fillStyle='#ffffff';g.font='700 15px Barlow, Arial';g.fillText(String(Math.round((B.top||0)*u)),494,84);
+ g.fillStyle='#8c8c8c';g.font='600 11px Barlow, Arial';g.fillText('TOP '+un.toUpperCase(),494,100);
+ g.textAlign='center';g.fillStyle='#5a5a5a';g.font='700 10px Barlow, Arial';g.fillText('LAMBORGHINI',cx,158);
+ G.gauge.t.needsUpdate=true;}
 function setLimb(m,a,b,len,right=suitAxis){
  T1.subVectors(b,a);const d=T1.length();m.position.copy(a);m.scale.set(1,d/len,1);
  if(d<1e-7)return;
@@ -3907,10 +3936,13 @@ function carPhys(){const C=CARC,vt=C.vtop*(+S.topK||1)/KMH;C.vt=vt;C.k=carDrag(C
    Lamborghini Revuelto: "FREE - High Quality Lamborghini Revuelto" by Navarion (https://sketchfab.com/Navarion),
    licensed CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/). Simplified, re-textured and compressed for this game.
    The model drives on the sports car's physics; its own wheels spin and steer. */
-const GLBCAR={c_revuelto:{tpl:'glbRevuelto',wb:2.78,wy:.225,ry:.335,steer:{tilt:.216,grip:.146}}};
+const GLBCAR={c_revuelto:{tpl:'glbRevuelto',wb:2.78,wy:.225,ry:.335,steer:{tilt:.216,rim:.158,cluster:{c:[.645,.656,.365],w:.283,h:.099}}}};
 function glbCar(id,cb){const G=GLBCAR[id];if(!G||!THREE.GLTFLoader)return false;
  const C=window.__glbCars||(window.__glbCars={}),e=C[id]||(C[id]={gl:null,busy:false,cb:[]});
- if(e.gl){cb(e.gl);return true;}e.cb.push(cb);if(e.busy)return true;e.busy=true;
+ if(e.gl){cb(e.gl);return true;}e.cb.push(cb);if(e.busy)return true;
+ // on a fresh page load the model (stored at the end of this file) may not be read yet: wait for it, then dress the car
+ if(!document.getElementById(G.tpl)&&document.readyState==='loading'){if(!e.wait){e.wait=true;document.addEventListener('DOMContentLoaded',()=>{e.wait=false;const q=e.cb.splice(0);for(const f of q)glbCar(id,f);},{once:true});}return true;}
+ e.busy=true;
  const fail=err=>{console.warn('car model',err);e.busy=false;e.cb.length=0;};
  try{const t=document.getElementById(G.tpl),bin=atob((t.content?t.content.textContent:t.textContent).trim()),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
   new THREE.GLTFLoader().parse(u.buffer,'',gl=>{
@@ -3946,9 +3978,13 @@ function glbDress(id,o){return glbCar(id,gl=>{if(o.alive&&!o.alive())return;
   const inner=prep(sn.clone(true));inner.position.set(0,0,0);
   const fix=new THREE.Group();fix.quaternion.copy(base.quaternion).invert().multiply(new THREE.Quaternion().setFromAxisAngle(UP,-Math.PI/2));fix.scale.setScalar(sc);fix.add(inner);spin.add(fix);o.root.add(base);
   if(o.ck){const ck=o.ck,wt=ck.wheel.parent,keep=new Set([wt]);if(ck.arms)for(const sd of ck.arms.sides){keep.add(sd.fa);keep.add(sd.ua);keep.add(sd.gl);}
+   // the live gauge goes onto the model's own instrument screen, drawn Lamborghini style (drawLamboCluster)
+   const gm=ck.g.children.find(c=>c.isMesh&&c.material&&c.material.map===ck.gauge.t),cl=G.steer.cluster;
+   if(gm&&cl){keep.add(gm);gm.position.set(-cl.c[2]*sc,cl.c[1]*sc+wy-G.wy*sc,cl.c[0]*sc+fz+.007);gm.rotation.set(0,0,0);gm.scale.set(cl.w*sc/.38,cl.h*sc/.126,1);ck.lambo=true;}
    for(const c of ck.g.children)if(!keep.has(c))c.visible=false;
    wt.position.set(hx,hy,hz);wt.rotation.set(-tilt,0,0);ck.wheel.geometry=new THREE.BufferGeometry();
-   if(ck.arms)for(const sd of ck.arms.sides)sd.grip.position.set(sd.s*G.steer.grip,G.steer.grip*.38,.012);
+   // hands at quarter to three, wrists set back toward you so each fist closes around the rim
+   if(ck.arms)for(const sd of ck.arms.sides)sd.grip.position.set(sd.s*(G.steer.rim+.012),-.035,.045);
    let m0=null;inner.traverse(k=>{if(k.isMesh&&!m0)m0=k;});if(m0)m0.onBeforeRender=()=>{spin.rotation.z=ck.wheel.rotation.z;};}}
  for(const h of o.hide||[])h.visible=false;
  if(o.done)o.done([...mats.values()]);});}
@@ -4038,7 +4074,7 @@ function poseArms(ck){const a=ck.arms;if(!a)return;ck.g.updateMatrixWorld(true);
  for(const sd of a.sides)sd.ua.visible=sd.fa.visible=sd.gl.visible=!(sd.s>0&&state==='play'&&armed());
  for(const sd of a.sides){sd.grip.getWorldPosition(sd.h);ck.g.worldToLocal(sd.h);setLimb(sd.fa,sd.el,sd.h,0.26);setLimb(sd.ua,sd.sh,sd.el,0.27);
   sd.gl.position.copy(sd.h);basisZY(T1.subVectors(sd.el,sd.h),UP,sd.gl.quaternion);}}
-function drawGauges(G,nm){const g=G.gauge.g,W=512,H=170,u=S.units==='kmh'?KMH:MPH,un=S.units==='kmh'?'km/h':'mph';
+function drawGauges(G,nm){if(G.lambo){drawLamboCluster(G);return;}const g=G.gauge.g,W=512,H=170,u=S.units==='kmh'?KMH:MPH,un=S.units==='kmh'?'km/h':'mph';
  const vmax=Math.max(80,Math.ceil(VMAX*u/40)*40),spd=B.v*u,rmax=TACH;
  g.fillStyle='#060708';g.fillRect(0,0,W,H);
  const dial=(cx,val,max,step,lab,red)=>{const r=72,a0=Math.PI*0.78,a1=Math.PI*2.22,ang=v=>a0+(a1-a0)*clamp(v/max,0,1);
@@ -7044,7 +7080,9 @@ function updateCamera(dt,t){
   const play=state==='play',sv=clamp(B.v/VMAX,0,1);
   fpS.pitch+=(clamp(fpS.acc*0.006,-0.06,0.04)-fpS.pitch)*Math.min(1,dt*5);
   fpS.yaw+=((play?-clamp(B.psiDot||0,-0.8,0.8)*0.25:0)-fpS.yaw)*Math.min(1,dt*3.5);
-  camera.quaternion.setFromEuler(EUL.set(-0.05,-(B.psi+(B.drift||0)),PC.roll.rotation.z*0.6,'YXZ'));
+  // your head is bolted to the car: pitch over ramps, lean in corners, roll and flip with it in the air
+  if(S.camTilt!==false){PC.g.updateMatrixWorld(true);PC.eye.getWorldQuaternion(camera.quaternion);camera.rotateX(-0.05);}
+  else camera.quaternion.setFromEuler(EUL.set(-0.05,-(B.psi+(B.drift||0)),PC.roll.rotation.z*0.6,'YXZ'));
   camera.rotateY(fpS.yaw+fpS.back*1.2+fpS.lx);camera.rotateX(fpS.pitch+fpS.ly);
   camera.translateY(wob(B.s,0.7,1.9,3.3)*0.005*Math.min(1,B.v/10)+Math.sin(t*B.rpm/60*Math.PI)*0.0008*B.thr);
   camera.rotateZ(wob(t,17.3,29.1,47.7)*0.004*sv*sv);}

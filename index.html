@@ -286,7 +286,13 @@ footer{padding:40px var(--pad) 50px;color:var(--dim);font-size:13px;border-top:1
 <script>
 {
 const $=id=>document.getElementById(id);
-const GAMES={ls:{t:'Lane Splitter',src:'games/lane-splitter.html'},bb:{t:'Buzzer Beater',src:'games/buzzer-beater.html'},tb:{t:'Top Bins',src:'games/top-bins.html'}};
+// remove the old Unity offline cache (it served stale copies of the games) and anything it saved
+if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
+if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});
+// bump V after updating a game, so browsers fetch the new copy instead of an old saved one
+const V='20261216f';
+const GAMES={ls:{t:'Lane Splitter',src:'games/lane-splitter.html?v='+V},bb:{t:'Buzzer Beater',src:'games/buzzer-beater.html?v='+V},tb:{t:'Top Bins',src:'games/top-bins.html?v='+V}};
+document.querySelectorAll('a[href^="games/"]').forEach(a=>{a.href=a.getAttribute('href')+'?v='+V;});
 const player=$('player'),stage=$('stage');let lastFocus=null;
 // games open full-window over the page, like a streaming player; Back (or Esc) closes them
 function open(g){const G=GAMES[g];if(!G)return;if(!player.hidden&&$('pt').textContent===G.t)return;lastFocus=document.activeElement;

@@ -1,33 +1,11 @@
-const cacheName = "DefaultCompany-Gooeylouai.io-0.1";
-const contentToCache = [
-    "Build/Gooeylouai.io.loader.js",
-    "Build/Gooeylouai.io.framework.js.unityweb",
-    "Build/Gooeylouai.io.data.unityweb",
-    "Build/Gooeylouai.io.wasm.unityweb",
-    "TemplateData/style.css"
-
-];
-
-self.addEventListener('install', function (e) {
-    console.log('[Service Worker] Install');
-    
-    e.waitUntil((async function () {
-      const cache = await caches.open(cacheName);
-      console.log('[Service Worker] Caching all: app shell and content');
-      await cache.addAll(contentToCache);
-    })());
-});
-
-self.addEventListener('fetch', function (e) {
-    e.respondWith((async function () {
-      let response = await caches.match(e.request);
-      console.log(`[Service Worker] Fetching resource: ${e.request.url}`);
-      if (response) { return response; }
-
-      response = await fetch(e.request);
-      const cache = await caches.open(cacheName);
-      console.log(`[Service Worker] Caching new resource: ${e.request.url}`);
-      cache.put(e.request, response.clone());
-      return response;
-    })());
+// This used to be the Unity build's offline cache. It kept serving old copies of every page on
+// the site, so now it only cleans up: it deletes everything it saved, removes itself, and reloads
+// any open tabs so they get the live files.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) await caches.delete(k);
+    await self.registration.unregister();
+    for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url);
+  })());
 });
