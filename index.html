@@ -290,7 +290,7 @@ const $=id=>document.getElementById(id);
 if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});
 if(window.caches)caches.keys().then(ks=>ks.forEach(k=>caches.delete(k))).catch(()=>{});
 // bump V after updating a game, so browsers fetch the new copy instead of an old saved one
-const V='20261216g';
+const V='20261216h';
 const GAMES={ls:{t:'Lane Splitter',src:'games/lane-splitter.html?v='+V},bb:{t:'Buzzer Beater',src:'games/buzzer-beater.html?v='+V},tb:{t:'Top Bins',src:'games/top-bins.html?v='+V}};
 document.querySelectorAll('a[href^="games/"]').forEach(a=>{a.href=a.getAttribute('href')+'?v='+V;});
 const player=$('player'),stage=$('stage');let lastFocus=null;

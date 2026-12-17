@@ -277,6 +277,7 @@ body.inspace.inspace #hud #touch>*:not(#stick){display:none!important}
   <div class="eyebrow"><i class="stripes"></i>Street series &nbsp; / &nbsp; 01</div>
   <h1>Lane <span>Splitter</span></h1>
   <div id="adminBadge" hidden>★ ADMINISTRATOR</div>
+  <div id="mOnline" class="mOnline" hidden><i></i><span></span></div>
   <nav class="mList" id="mList">
    <button id="start" type="button">Free roam<small id="rideHint">Explore the city</small></button>
    <button id="rushStart" type="button">Sprint<small id="rushHint">8 checkpoints</small></button>
@@ -441,7 +442,9 @@ body.inspace.inspace #hud #touch>*:not(#stick){display:none!important}
    <div class="trRow"><span>Room traffic</span><div class="tseg" id="trSeg"><button data-v="1" class="on">Traffic on</button><button data-v="0">No traffic</button></div></div>
    <p id="trInfo"></p>
    <div id="rOut"><div class="btns"><button class="go" id="rCreate">Create a room</button></div>
-    <div class="rjoin"><input id="rCode" type="text" maxlength="8" placeholder="Room code" autocomplete="off" spellcheck="false"><button class="ghost" id="rJoin">Join room</button></div></div>
+    <label class="lpub"><input type="checkbox" id="rPub" checked> Show my room in the lobby so anyone can join</label>
+    <div class="rjoin"><input id="rCode" type="text" maxlength="8" placeholder="Room code" autocomplete="off" spellcheck="false"><button class="ghost" id="rJoin">Join room</button></div>
+    <div id="lobby"><h3>Open rooms <span id="lobCount"></span></h3><div id="lobList"></div></div></div>
    <div id="rIn" hidden><p class="rc">Room <b id="rCodeShow"></b></p><div class="btns"><button class="ghost" id="rCopy">Copy invite link</button><button class="ghost" id="rLeave">Leave room</button></div><input id="rLink" readonly hidden></div>
    <p id="rStat"></p>
   </div>
@@ -1120,7 +1123,38 @@ function wire(again=false){const $=id=>document.getElementById(id);if(!$('roomBo
  ui();if(again===true)return;const fromHash=d=>{const m=/room=([A-Za-z0-9]{3,8})/.exec(location.hash);if(!m||st.code===m[1].toUpperCase()||st.busy)return;$('rCode').value=m[1].toUpperCase();setTimeout(()=>{const b=$('online');if(b&&b.hidden&&$('bOnline'))$('bOnline').click();join(m[1]);},d);};
  fromHash(600);addEventListener('hashchange',()=>fromHash(50));}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wire);else wire();
-addEventListener('pagehide',()=>{try{st.peer&&st.peer.destroy();}catch(e){}});
+
+/* ---------- the lobby: one shared meeting point for everyone who has the game open ----------
+   The first browser to open the game claims a fixed PeerJS id and becomes the lobby; everyone else connects to it.
+   It counts players and lists public rooms. If that browser closes, the others race to take over. */
+const LID=PRE+'lobby-v2',LOB={peer:null,hub:false,conns:new Map(),conn:null,n:0,rooms:[],subs:new Set(),info:{},pub:true,timer:0,tick:0};
+function lobNotify(){for(const h of LOB.subs)try{h(LOB);}catch(e){}}
+function lobMine(){return{name:String(LOB.info.name||'').slice(0,16),map:String(LOB.info.map||'').slice(0,12),room:st.up&&st.hub&&LOB.pub&&st.code?{code:st.code,n:1+st.others.size}:null};}
+function lobSummary(){const rooms=[],add=i=>{if(i&&i.room&&typeof i.room.code==='string'&&/^[A-Z0-9]{3,8}$/.test(i.room.code))rooms.push({code:i.room.code,n:Math.max(1,Math.min(32,i.room.n|0)),name:String(i.name||'').slice(0,16),map:String(i.map||'').slice(0,12)});};
+ add(lobMine());let n=1;for(const v of LOB.conns.values())if(v.c.open){n++;add(v.info);}rooms.sort((a,b)=>b.n-a.n);return{t:'lobby',n,rooms:rooms.slice(0,30)};}
+function lobStop(){clearTimeout(LOB.timer);clearInterval(LOB.tick);try{LOB.peer&&LOB.peer.destroy();}catch(e){}LOB.peer=null;LOB.hub=false;LOB.conns.clear();LOB.conn=null;}
+function lobRetry(ms){clearTimeout(LOB.timer);LOB.timer=setTimeout(lobStart,ms+Math.random()*2500);}
+function lobStart(){if(!window.Peer)return;lobStop();let p;try{p=new Peer(LID,OPTS);}catch(e){return;}LOB.peer=p;
+ p.on('open',()=>{LOB.hub=true;const beat=()=>{const sm=lobSummary();LOB.n=sm.n;LOB.rooms=sm.rooms;for(const v of LOB.conns.values())if(v.c.open)try{v.c.send(sm);}catch(e){}lobNotify();};beat();LOB.tick=setInterval(beat,3000);});
+ p.on('connection',c=>{LOB.conns.set(c.peer,{c,info:{}});
+  c.on('open',()=>{try{c.send(lobSummary());}catch(e){}});
+  c.on('data',m=>{if(m&&typeof m==='object'&&m.t==='me'){const v=LOB.conns.get(c.peer);if(v)v.info=m;}});
+  const gone=()=>LOB.conns.delete(c.peer);c.on('close',gone);c.on('error',gone);});
+ p.on('error',e=>{if(LOB.peer!==p)return;if(e&&e.type==='unavailable-id'){try{p.destroy();}catch(_){}lobClient();}else if(e&&['network','server-error','socket-error','socket-closed'].includes(e.type)){LOB.n=0;lobNotify();lobRetry(15000);}});
+ p.on('disconnected',()=>{setTimeout(()=>{try{if(LOB.peer===p&&!p.destroyed&&p.disconnected)p.reconnect();}catch(e){}},4000);});}
+function lobClient(){let p;try{p=new Peer(undefined,OPTS);}catch(e){return;}LOB.peer=p;LOB.hub=false;
+ p.on('open',()=>{const c=p.connect(LID,{serialization:'json',reliable:true});LOB.conn=c;
+  const send=()=>{if(c.open)try{c.send({t:'me',...lobMine()});}catch(e){}};
+  const wait=setTimeout(()=>{if(LOB.conn===c&&!c.open){lobStop();lobRetry(4000);}},8000);// nobody answered: try again (maybe take over)
+  c.on('open',()=>{clearTimeout(wait);send();clearInterval(LOB.tick);LOB.tick=setInterval(send,4000);});
+  c.on('data',m=>{if(m&&m.t==='lobby'){LOB.n=Math.max(1,m.n|0);LOB.rooms=Array.isArray(m.rooms)?m.rooms.slice(0,30):[];lobNotify();}});
+  const lost=()=>{if(LOB.conn!==c)return;lobStop();LOB.n=0;lobNotify();lobRetry(800);};// the lobby left: try to take over
+  c.on('close',lost);c.on('error',lost);});
+ p.on('error',e=>{if(LOB.peer!==p)return;if(e&&e.type==='peer-unavailable'){lobStop();lobRetry(3000);}else if(e&&['network','server-error','socket-error'].includes(e.type)){lobStop();lobRetry(15000);}});}
+window.LSLobby={get n(){return LOB.n;},get rooms(){return LOB.rooms;},get live(){return !!(LOB.hub||(LOB.conn&&LOB.conn.open));},get code(){return st.up?st.code:'';},get pub(){return LOB.pub;},
+ on:h=>{LOB.subs.add(h);setTimeout(()=>h(LOB),0);return()=>LOB.subs.delete(h);},set:info=>{LOB.info={...LOB.info,...info};},setPublic:v=>{LOB.pub=!!v;},join:code=>join(code)};
+setTimeout(lobStart,700);
+addEventListener('pagehide',()=>{try{st.peer&&st.peer.destroy();}catch(e){}try{LOB.peer&&LOB.peer.destroy();}catch(e){}});
 })();
 </script>
 <script>
@@ -3783,17 +3817,36 @@ function carEye(type,T){if(T&&T.eye)return T.eye.slice();if(type==='truck')retur
 const GEO={};
 const pool={};let cars=[];
 ['sedan','hatch','suv','pickup','van','truck','sport'].forEach(carGeo);
+// Traffic has no glass, so you can see who's driving: a driver (body, head, arms on the wheel) sits in every car.
+const cNoGlass=cGlass.clone();cNoGlass.visible=false;
+const DRVG={};let DRVM=null;
+function rodP(L,a,b,r,m){const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);P(L,CYL,m,[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],[Math.atan2(dz,dy),0,-Math.atan2(dx,Math.hypot(dy,dz))],[r,len,r]);}
+function drvGeo(type){if(DRVG[type])return DRVG[type];const T=TYPES[type],[hx,hy0,hz]=seatPos(true,type,-1),L=[];
+ // traffic bodies are solid up to the window line, so sit the driver high enough to show head and shoulders
+ const hy=T.cab?Math.max(hy0,T.cab[0][1]+.36-.71):hy0;
+ P(L,BOX,1,[hx,hy+.31,hz+.03],[.1,0,0],[.36,.56,.22]);
+ P(L,CYL,0,[hx,hy+.6,hz],null,[.045,.08,.045]);
+ P(L,SPH,0,[hx,hy+.71,hz-.01],null,[.1,.125,.11]);
+ P(L,SPH,2,[hx,hy+.77,hz+.02],null,[.106,.08,.112]);
+ for(const sd of[-1,1]){const sh=[hx+sd*.2,hy+.5,hz],el=[hx+sd*.23,hy+.33,hz-.2],ha=[hx+sd*.15,hy+.43,hz-.43];rodP(L,sh,el,.048,1);rodP(L,el,ha,.042,1);P(L,SPH,0,ha,null,[.045,.045,.045]);}
+ P(L,new THREE.TorusGeometry(.17,.018,6,18),3,[hx,hy+.43,hz-.47],[-.4,0,0]);
+ return DRVG[type]=merge(L);}
+function drvMats(){if(!DRVM)DRVM={skin:[0xf1c9a5,0xe0ac80,0xc68d62,0x9c6a43,0x6e4a2f,0x4a3121].map(c=>std(c,{roughness:.7})),
+  shirt:[0x2a5ea8,0xc8302a,0x3f7a35,0xe9e9e6,0x2a2a2a,0xe2b23a,0x7a4aa8,0x2aa39a,0xd96a8a,0x8a6a4a].map(c=>std(c,{roughness:.85})),
+  hair:[0x1a1410,0x3b2a1c,0x6b4a2a,0xb98a4a,0x2a2a2a,0x8a8a8a].map(c=>std(c,{roughness:.85})),cop:std(0x1d2c4a,{roughness:.8})};
+ const r=a=>a[Math.random()*a.length|0];return[r(DRVM.skin),r(DRVM.shirt),r(DRVM.hair),cDark];}
 function makeCar(type){
  const T=TYPES[type];
  carGeo(type);
  const tail=cTailBase.clone();
  const ci=CITY&&type==='sedan'&&Math.random()<.49?7:Math.random()*colMats.length|0,ti=Math.random()*cTrailer.length|0;
- const mats=[colMats[ci],cGlass,cDark,cRim,cTire,cHead,tail,cTrailer[ti],cWhite,cCal,cGrey];
+ const mats=[colMats[ci],cNoGlass,cDark,cRim,cTire,cHead,tail,cTrailer[ti],cWhite,cCal,cGrey];
  const g=new THREE.Group(),m=new THREE.Mesh(GEO[type],mats);m.castShadow=true;g.add(m);
+ const drv=new THREE.Mesh(drvGeo(type),drvMats());g.add(drv);
  const bl=[],br=[];
  [[-1,bl],[1,br]].forEach(([sd,arr])=>[-1,1].forEach(fz=>{const b=new THREE.Mesh(BOX,cAmber);b.scale.set(0.14,0.09,0.05);
   b.position.set(sd*(T.wid/2-0.1),fz<0?T.head[1]-0.05:T.tail[1]+0.12,fz<0?-T.len/2-0.03:T.len/2+0.03);b.visible=false;g.add(b);arr.push(b);}));
- return {g,m,type,T,tail,bl,br,ci,ti};
+ return {g,m,type,T,tail,bl,br,ci,ti,drv};
 }
 
 function spawn(li,s){
@@ -3803,7 +3856,7 @@ function spawn(li,s){
  if(r<L.tr)type=Math.random()<0.7?'truck':'van';else type=['sedan','sedan','hatch','suv','suv','pickup','sedan','hatch'][Math.random()*8|0];
  const obj=(pool[type]&&pool[type].pop())||makeCar(type);
  let cruise=L.v[0]+Math.random()*(L.v[1]-L.v[0]);if(type==='truck')cruise=Math.min(cruise,26);
- obj.m.material[0]=colMats[obj.ci];obj.m.material[1]=cGlass;obj.m.material[7]=cTrailer[obj.ti];
+ obj.m.material[0]=colMats[obj.ci];obj.m.material[1]=cNoGlass;obj.m.material[7]=cTrailer[obj.ti];if(obj.drv){obj.drv.visible=true;obj.drv.material=drvMats();}
  const c=Object.assign(obj,{tw:false,hp:undefined,wreck:null,dmgLvl:0,myHit:0,wspin:0,id:carSeq++,lane:li,x:L.x,s,dir:L.dir,cruise,vAbs:cruise,len:obj.T.len,wid:obj.T.wid,lcT:5+Math.random()*15,changeTo:-1,blink:0,blinkT:0,rel:Math.sign(s-B.s)||1,nm:false,braking:false});c.tail.emissiveIntensity=0.5;
  c.g.rotation.y=L.dir>0?0:Math.PI;c.g.position.set(c.x,0,-c.s);scene.add(c.g);cars.push(c);return c;
 }
@@ -3829,6 +3882,7 @@ function updateTraffic(dt,t){
  const RS=trafficRiders();
  for(const c of cars){
   if(c.wreck){wreckStep(c,dt,true);carLook(c,t);continue;}
+  if(c.jack){c.vAbs=0;if(!c.braking){c.braking=true;c.tail.emissiveIntensity=3.2;}carLook(c,t);continue;}
   let gap=Infinity,leadV=c.cruise;
   for(const o of cars){if(o===c||o.dir!==c.dir||Math.abs(o.x-c.x)>2.3)continue;const d=(o.s-c.s)*c.dir;if(d<=0)continue;const gp=d-(o.len+c.len)/2;if(gp<gap){gap=gp;leadV=o.vAbs;}}
   let stopFor=Infinity;// something standing still in the lane (a person, a parked or crashed vehicle): brake to a stop in time
@@ -3909,7 +3963,7 @@ function syncMirror(){const hp=hostPeer();
   let c=MIR.get(id);
   if(c&&c.type!==ty){removeCar(c);c=null;}
   if(!c){const obj=(pool[ty]&&pool[ty].pop())||makeCar(ty);
-   obj.tw=false;obj.ci=ci;obj.ti=ti;obj.m.material[0]=colMats[ci];obj.m.material[1]=cGlass;obj.m.material[7]=cTrailer[ti];obj.wreck=null;obj.dmgLvl=0;obj.myHit=0;
+   obj.tw=false;obj.ci=ci;obj.ti=ti;obj.m.material[0]=colMats[ci];obj.m.material[1]=cNoGlass;obj.m.material[7]=cTrailer[ti];obj.wreck=null;if(obj.drv){obj.drv.visible=true;}obj.dmgLvl=0;obj.myHit=0;
    c=Object.assign(obj,{mid:id,x,s:sv,tx:x,ts:sv,len:obj.T.len,wid:obj.T.wid,cruise:v,vAbs:v,rel:Math.sign(sv-B.s)||1,nm:false,braking:false,lcT:0,blinkT:0});
    c.tail.emissiveIntensity=0.5;scene.add(c.g);cars.push(c);MIR.set(id,c);}
   c.tx=x;c.ts=sv;c.vAbs=v;c.dir=f&1?1:-1;c.lane=(f>>5)&7;c.changeTo=((f>>8)&7)-1;c.blink=((f>>2)&3)-1;c.blinkT=(f>>4)&1?0:1;
@@ -4797,7 +4851,7 @@ function damageCar(c,dmg,pt){if(!c||c.wreck)return;if(pt)hitFx(pt);c.myHit=perfo
  if(mirror&&c.mid!==undefined){GHIT.set(c.mid,(GHIT.get(c.mid)||0)+dmg);return;}
  applyDamage(c,dmg,true);}
 function applyDamage(c,dmg,mine){if(!c||c.wreck)return;if(c.isHeli){heliHit(dmg,mine);return;}if(c.cop&&mine){addHeat(c.cop.mode==='patrol'&&!WANT.stars?30:5,WANT.stars?null:'Attacking the police');}if(c.hp===undefined)c.hp=carHp(c);c.hp-=dmg;if(mine)c.myHit=performance.now();if(c.hp<=0)explodeCar(c,mine);}
-function charCar(c){if(!c.m)return;c.m.material[0]=cChar;c.m.material[1]=cChar2;c.m.material[7]=cChar;c.tail.emissiveIntensity=0;c.bl.forEach(b=>b.visible=false);c.br.forEach(b=>b.visible=false);}
+function charCar(c){if(!c.m)return;if(c.drv)c.drv.visible=false;c.m.material[0]=cChar;c.m.material[1]=cChar2;c.m.material[7]=cChar;c.tail.emissiveIntensity=0;c.bl.forEach(b=>b.visible=false);c.br.forEach(b=>b.visible=false);}
 function wreckStart(c,v){const hv=c.type==='truck'?0.45:c.type==='van'?0.75:1,ln=Math.min(1,4.6/c.len);c.wreck={t:0,y:0,vy:(5+Math.random()*3.5+Math.min(3,v*0.06))*hv,rx:0,rz:0,wx:(Math.random()-0.5)*7*ln,wz:(Math.random()-0.5)*8*hv,slide:v*0.35,land:false};c.vAbs=0;c.cruise=0;c.braking=true;c.blink=0;c.changeTo=-1;charCar(c);}
 function explodeCar(c,mine){if(c.wreck)return;const v=c.vAbs;wreckStart(c,v);c.hp=0;const p=new THREE.Vector3(c.x,(c.T.h||1.5)*0.5,-c.s);
  BQ.push({p,R:c.type==='truck'?13:9,dmg:150,mine,car:c});
@@ -10395,6 +10449,41 @@ function closestRide(w,other){
  }
  return best;
 }
+/* ---------- carjacking: the car stops, the door opens, the driver is dragged out and thrown on the road ---------- */
+let JACK=null;const TOSSED=[],DOORS=[];
+function jackStart(c){
+ const T=c.T,[ex,ey,ez]=seatPos(true,c.type,-1),belt=T.cab?T.cab[0][1]:c.type==='truck'?2.2:1.45,bot=c.type==='truck'?1.15:Math.max(.3,belt*.42),Ld=c.type==='truck'||c.type==='van'?.95:1.05;
+ const hinge=new THREE.Group(),panel=new THREE.Mesh(BOX,c.m.material[0]);panel.scale.set(.06,belt-bot,Ld);panel.position.set(0,0,Ld/2);panel.castShadow=true;hinge.add(panel);
+ hinge.position.set(-T.wid/2-.02,(belt+bot)/2,ez-.5);c.g.add(hinge);
+ c.jack=true;c.vAbs=0;JACK={c,t:0,hinge,thrown:false,ex,ey,ez};
+ if(au)burst(.12,180,1.2,.4);
+}
+function tossDriver(c,ex,ey,ez){
+ const dir=c.dir,x=c.x+dir*ex,s=c.s-dir*ez,out=-dir;
+ const w=makeWalker([0x2a5ea8,0xc8302a,0x3f7a35,0xe2b23a,0x7a4aa8,0x2a2a2a][Math.random()*6|0],true);
+ w.g.rotation.order='YXZ';w.g.position.set(x,Math.max(.05,ey-.35),-s);w.g.rotation.set(0,out>0?-Math.PI/2:Math.PI/2,0);
+ TOSSED.push({w,vx:out*(4.6+Math.random()*1.2),vz:rnd(1.2),vy:3.4,t:0,side:out,land:false,lie:0,up:0});
+ if(TOSSED.length>3){const o=TOSSED.shift();killWalker(o.w);}
+}
+function jackStep(dt){
+ if(JACK){const J=JACK,c=J.c;J.t+=dt;
+  if(!cars.includes(c)||c.wreck||!WALK||state!=='play'){if(J.hinge.parent)J.hinge.parent.remove(J.hinge);c.jack=false;JACK=null;}
+  else{
+   J.hinge.rotation.y=-Math.min(1.15,J.t/.28*1.15);
+   if(!J.thrown&&J.t>.3){J.thrown=true;if(c.drv)c.drv.visible=false;tossDriver(c,J.ex,J.ey,J.ez);if(au){burst(.2,260,1.5,.45);burst(.1,900,2,.25);}}
+   if(J.t>.82){const ride=[TYPEK.indexOf(c.type),c.ci,c.x,c.s,c.dir,0],h=J.hinge;c.g.remove(h);c.jack=false;JACK=null;removeCar(c);driveTaken(ride,true);
+    if(PC&&CAR){PC.roll.add(h);DOORS.push({h,t:0});}}
+  }}
+ for(let i=DOORS.length-1;i>=0;i--){const d=DOORS[i];d.t+=dt;d.h.rotation.y=-1.15*Math.max(0,1-d.t/.35);if(d.t>.4){if(d.h.parent)d.h.parent.remove(d.h);DOORS.splice(i,1);}}
+ for(let i=TOSSED.length-1;i>=0;i--){const a=TOSSED[i],w=a.w,p=w.g.position;a.t+=dt;
+  if(state==='menu'){killWalker(w);TOSSED.splice(i,1);continue;}
+  if(!a.land){a.vy-=9.81*dt;p.x+=a.vx*dt;p.z+=a.vz*dt;p.y+=a.vy*dt;w.g.rotation.x=Math.min(1.5,a.t*4.2);w.phase+=dt*14;posePlayer(w,4,0,1,0);
+   if(p.y<=0){p.y=0;a.land=true;a.lie=1.1+Math.random()*.5;if(au)burst(.15,140,1,.35);}}
+  else if(a.lie>0){a.lie-=dt;a.vx*=Math.max(0,1-dt*6);a.vz*=Math.max(0,1-dt*6);p.x+=a.vx*dt;p.z+=a.vz*dt;w.g.rotation.x=1.5;posePlayer(w,0,0,1,0);
+   if(a.lie<=0&&Math.random()<.9)npcSay('Driver',['Hey! That\u2019s my car!','What are you doing?!','Somebody call the cops!','My car!'][Math.random()*4|0],2600);}
+  else{a.up+=dt;w.g.rotation.x=1.5*Math.max(0,1-a.up/.35);posePlayer(w,0,0,1,0);if(a.up>.4){w.g.rotation.set(0,0,0);w.g.rotation.order='XYZ';fleeing.push({w,side:a.side,t:0});if(fleeing.length>3)killWalker(fleeing.shift().w);TOSSED.splice(i,1);}}
+ }
+}
 function takeTraffic(c){
  if(!WALK||WALK.deck||WALK.fly||WALK.swim||WALK.boat||!cars.includes(c)||civilianDoor(c,WALK.x,WALK.s)>1.8)return;
  if(mirror){
@@ -10402,10 +10491,10 @@ function takeTraffic(c){
   pendingRide={id:c.mid,nonce:Math.floor(Math.random()*1e9),expires:performance.now()+2200};
   sendT=0;pop('Opening the door');return;
  }
- const ride=[TYPEK.indexOf(c.type),c.ci,c.x,c.s,c.dir,c.vAbs];
- removeCar(c);driveTaken(ride);
+ if(JACK)return;
+ jackStart(c);
 }
-function driveTaken([type,paintId,x,s,dir,v]){
+function driveTaken([type,paintId,x,s,dir,v],tossed=false){
  const id='c_'+TYPEK[type];
  if(!WALK||!CARSPEC[id]||state!=='play')return;
  const colour='#'+COLORS[paintId].toString(16).padStart(6,'0');
@@ -10416,14 +10505,15 @@ function driveTaken([type,paintId,x,s,dir,v]){
  if(WP.cur===6)selectGun(-1);
  clearInput();orbitReset();passKey='update';sendT=0;
  // The former driver leaves from the opposite door and runs for the pavement.
- const side=Math.sign(x)||1,w=makeWalker(0x485f70,true);
+ if(!tossed){const side=Math.sign(x)||1,w=makeWalker(0x485f70,true);
  w.g.position.set(x+side*(CARC.T.wid/2+.37),0,-s-dir*doorOffset(CARC.type));
  fleeing.push({w,side,t:0});
- if(fleeing.length>3)killWalker(fleeing.shift().w);
+ if(fleeing.length>3)killWalker(fleeing.shift().w);}
  addHeat(34,'Vehicle theft');pop(CARC.name+' taken',isTouch?'Tap GET OUT to leave':'G to get out');
 }
 function ridesFrame(dt){
  const now=performance.now();
+ jackStep(dt);
  if(iHost&&netConn&&online&&state!=='menu'){
   for(const [key,r] of approvals)if(r.until<now)approvals.delete(key);
   for(const p of peersNow){
@@ -10708,7 +10798,7 @@ function makeCopCar(kind){const o=makeCar(kind),T=o.T,mats=o.m.material.slice();
  o.red=red;o.blue=blue;o.barY=ry+0.15;o.barZ=rz;return o;}
 const COPPOOL={sedan:[],suv:[]};
 function spawnCop(mode,s,x,v,kind){kind=kind||(WANT.stars>=4&&Math.random()<0.5?'suv':'sedan');const o=COPPOOL[kind].pop()||makeCopCar(kind);
- o.m.material[0]=kind==='suv'?copBlack:copWhite;o.m.material[1]=cGlass;o.m.material[7]=cTrailer[0];
+ o.m.material[0]=kind==='suv'?copBlack:copWhite;o.m.material[1]=cNoGlass;o.m.material[7]=cTrailer[0];if(o.drv){o.drv.visible=true;const dm=drvMats();dm[1]=DRVM.cop;o.drv.material=dm;}
  const c=Object.assign(o,{id:copSeq++,hp:undefined,wreck:null,dmgLvl:0,myHit:0,wspin:0,x,s,dir:1,vAbs:v,cruise:v,len:o.T.len,wid:o.T.wid,lane:2,changeTo:-1,blink:0,blinkT:0,braking:false,rel:1,nm:false,
   cop:{mode,tx:x,shootCD:1+Math.random()*2,yaw:0,ramCD:0,ph:Math.random()*6,seen:0,leaveT:0}});
  c.tail.emissiveIntensity=0.5;c.g.position.set(x,0,-s);c.g.rotation.set(0,0,0);scene.add(c.g);COPS.push(c);return c;}
@@ -14767,6 +14857,23 @@ const MBG={el:null,news:null};
  const mo=new MutationObserver(sync);mo.observe(m,{attributes:true,attributeFilter:['hidden']});cleanup(()=>mo.disconnect());
  listen($('mNews'),'click',()=>newsAdminOpen());}
 
+/* players online and the room lobby (the network part lives in the room module: window.LSLobby) */
+{const L=window.LSLobby;if(L){const cnt=$('mOnline'),list=$('lobList'),lc=$('lobCount'),ob=$('bOnline');
+ const mapName=id=>(MAPS.find(m=>m.id===id)||{}).name||'';
+ const render=()=>{const n=L.n,live=L.live,rooms=L.rooms||[];
+  if(cnt){cnt.hidden=!live;cnt.querySelector('span').textContent=n+(n===1?' player':' players')+' online';}
+  const sm=ob&&ob.querySelector('small');if(sm)sm.textContent=live?n+' online · '+rooms.length+(rooms.length===1?' room':' rooms'):'Play with friends';
+  if(lc)lc.textContent=live?'· '+n+(n===1?' player':' players')+' online':'';
+  if(!list)return;const open=rooms.filter(r=>r.code!==L.code),key=live+'|'+JSON.stringify(open);if(key===list.dataset.k)return;list.dataset.k=key;list.textContent='';
+  if(!open.length){const p=document.createElement('p');p.className='lobEmpty';p.textContent=live?'No open rooms right now. Create one and it shows up here for everyone.':'Connecting to the lobby\u2026';list.appendChild(p);return;}
+  for(const r of open){const row=document.createElement('div');row.className='lobRow';const a=document.createElement('div'),b=document.createElement('b'),m=document.createElement('small');
+   b.textContent=(r.name||'Someone')+'\u2019s room';m.textContent=r.code+' · '+r.n+(r.n===1?' player':' players')+(r.map?' · '+mapName(r.map):'');a.append(b,m);
+   const j=document.createElement('button');j.type='button';j.className='go';j.textContent='Join';j.onclick=()=>{const inp=$('rCode');if(inp)inp.value=r.code;L.join(r.code);};
+   row.append(a,j);list.appendChild(row);}};
+ cleanup(L.on(render));
+ const tell=()=>{try{L.set({name:myName,map:MAP});}catch(e){}setTimeout(tell,3000);};tell();
+ const pub=$('rPub');if(pub){pub.checked=L.pub;listen(pub,'change',()=>L.setPublic(pub.checked));}}}
+
 adminExtras();
 /* Player tags: every online player's name and distance, drawn over the world so you can always see
    where everyone is, through buildings and at any range. Players off screen get a tag on the edge with an arrow. */
@@ -14885,6 +14992,20 @@ requestAnimationFrame(frame);
 #orderUI .ol small{grid-column:1/-1;color:#8f98a1;font-size:12px}
 #orderUI .of{margin:0;padding:10px 14px 14px;color:#a9b0b8;font-size:13px;border-top:1px solid rgba(255,255,255,.1)}
 @media(max-width:600px){#orderUI{right:50%;transform:translate(50%,-50%)}#npcSay{bottom:calc(var(--safeB,0px) + 190px);font-size:15px}}
+</style>
+<style id="lobbyUI">
+body #menu .mOnline{display:flex;align-items:center;gap:9px;margin:-18px 0 22px;font:700 13px Barlow,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.78)}
+body #menu .mOnline[hidden]{display:none}
+body #menu .mOnline i{width:8px;height:8px;border-radius:50%;background:#46d369;box-shadow:0 0 0 3px rgba(70,211,105,.25);animation:onPulse 2s ease-in-out infinite}
+@keyframes onPulse{50%{box-shadow:0 0 0 6px rgba(70,211,105,0)}}
+#online .lpub{display:flex;gap:8px;align-items:center;font-size:14px;margin:10px 0 4px;cursor:pointer}
+#lobby h3{margin:18px 0 8px;font:800 13px system-ui;letter-spacing:.12em;text-transform:uppercase;opacity:.75}
+#lobby h3 span{font-weight:600;letter-spacing:.04em;text-transform:none;opacity:.8}
+.lobRow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid rgba(128,128,128,.28);border-radius:10px;margin-bottom:6px}
+.lobRow div{flex:1;min-width:0}.lobRow b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lobRow small{opacity:.7;font-size:13px}.lobRow button{flex:none;min-height:38px;padding:0 18px}
+.lobEmpty{font-size:13px;opacity:.7;margin:4px 0}
+@media(orientation:landscape) and (max-height:480px){body #menu .mOnline{margin:-4px 0 8px;font-size:11px}}
 </style>
 <style id="menuStyle">
 /* ---------- main menu: a classic title menu, a plain text list over the live 3D scene ---------- */
