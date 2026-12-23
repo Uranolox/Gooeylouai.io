@@ -1,0 +1,99 @@
+LANE SPLITTER   /   Game-wide bans
+
+For the website, use this server so bans follow player passes across devices.
+The pass opens the game, including solo play. A blocked pass has no expiration.
+Only the matching private owner copy can issue a pass or change a game ban.
+
+Try it on your computer
+
+1. Extract this ZIP into its own folder. Install Node.js 20 or newer if needed.
+2. On Windows, double-click Start.cmd. On other systems open a terminal in
+   this folder and run node server.cjs. No package installation is needed.
+   Leave the terminal running. For a local test use http://127.0.0.1:8777
+3. Open your private lane-splitter.html separately in a browser. Keep this
+   file private. It contains your signing key and your map access token.
+4. Turn on Admin and press I at the main menu. Choose Game bans and expand
+   Account server. Paste the local address above and click Link. If you
+   already joined a room, leave it first.
+5. Enter a name, click Issue pass and copy the pass before closing the panel.
+   Save it privately. Only a hash is kept on the server. Give each player
+   their own pass. Someone using the same pass shares that player's ban.
+6. In a second browser open the local address and sign in with the test pass.
+   This address works only on the computer running the server.
+
+Ban and unban
+
+In the private game, press I and choose Everyone. Look up a player by account
+name, rider number or reference. Check their reference before confirming Ban
+from game. It also works while a hosted account is offline. A ban blocks new
+sign-ins and the next access check stops active play, normally within 9 seconds.
+If a host loses access, their room closes. Other players keep their accounts.
+
+Open Game bans and choose Unban to restore access. The player can use Check
+again or reopen the site with the same pass. If a pass is lost or shared,
+ban that account before issuing a replacement. Room bans are separate.
+
+Put it online
+
+Run one Node.js process at the root of an HTTPS domain with persistent
+storage. Use node server.cjs as the start command. The default bind address
+is 127.0.0.1. Set HOST to 0.0.0.0 if your hosting provider requires it.
+PORT defaults to 8777. Set LS_DATA to a private, writable, persistent folder
+or keep the default storage folder beside server.cjs on persistent disk.
+
+Use the Node server for every request. Disable response caching at the proxy
+and keep its HTTPS protection on. Never serve this folder as a static site.
+Keep storage/players.json, your backups and the private game out of public
+folders. The data file holds the account list, pass hashes, lobby ID and ban
+history. Back it up before updating. Reuse it on restart and on future updates.
+
+Connect the GooeyLouai homepage
+
+Use one of these setups. The homepage can keep its existing game link.
+
+A. Static site or separate game server
+
+Run the server on a Node host with a persistent disk as described above.
+Set LS_ORIGIN to the public HTTPS address of that game server. For example,
+https://play.example.com. To keep the game inside the homepage, set LS_SITE
+to the exact homepage origin including https and any www prefix. For example,
+https://www.example.com. Omit paths and the final slash. If you leave LS_SITE
+empty, the embedded launcher gives players a button to play in a new tab.
+If a browser blocks embedded cookies, use the new-tab link on the login page.
+
+In the private owner file open Admin, Game bans, Account server. Link the
+public HTTPS game server. Click Download website launcher. You can also visit
+/ls/launcher on the game server to download the same small file. Its name
+is lane-splitter-web.html. Upload only that launcher to your existing website,
+renaming it to games/lane-splitter.html. Keep your private owner file separate.
+The launcher carries room links through to the game. Leave index.html alone.
+
+B. Same domain with a reverse proxy
+
+Route /games/lane-splitter.html and /ls/* to this Node process. Preserve the
+Host header and request bodies. Set LS_ORIGIN to your public HTTPS origin.
+Keep all your other pages on the current web server. Skip the launcher.
+Link that HTTPS origin from the private game.
+
+After either setup, remove any public download links to the full game and
+purge old copies of the game page from your site cache. Check the public
+link in a private browser window. The player pass screen should appear
+before any game content. Sign in with a test pass and try a ban and unban.
+
+Issue passes on the live server. A fresh server has its own account list.
+Give players just the website address and their individual passes. Hosted
+rooms have a separate lobby.
+The owner can switch back to the standalone lobby with Unlink when out of a
+room. Unlinking does not delete any accounts or bans.
+
+Limits
+
+Each pass identifies one account. A player with someone else's
+valid pass could use that account. Keep passes private. Hosted play requires a
+working connection. This service controls access to the hosted game. It cannot
+recall a downloaded copy or prevent someone from changing their own files.
+
+If you send players the standalone HTML, bans apply only to the updated
+browser profile once it receives the ban. Clearing browser storage, using
+another browser or using an older copy can bypass them. For account enforcement,
+keep the standalone HTML off public download pages.
